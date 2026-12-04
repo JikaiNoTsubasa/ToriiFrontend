@@ -53,6 +53,15 @@ export const routes: Routes = [
         canDeactivate: [(page: { canLeave(): boolean }) => page.canLeave()],
       },
       {
+        path: 'projects',
+        loadComponent: () => import('./features/projects/projects').then((m) => m.Projects),
+      },
+      {
+        path: 'projects/:code',
+        loadComponent: () =>
+          import('./features/projects/project-details/project-details').then((m) => m.ProjectDetails),
+      },
+      {
         // ADMIN-only section; each child = one submenu entry (shell.ts).
         path: 'admin',
         canMatch: [adminGuard],
@@ -87,6 +96,13 @@ export const routes: Routes = [
             path: 'tickets',
             loadComponent: () =>
               import('./features/admin/ticket-config/ticket-config').then((m) => m.AdminTicketConfig),
+          },
+          {
+            path: 'project-categories',
+            loadComponent: () =>
+              import('./features/admin/project-categories/project-categories').then(
+                (m) => m.AdminProjectCategories,
+              ),
           },
         ],
       },

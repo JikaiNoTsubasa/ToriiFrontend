@@ -1,0 +1,52 @@
+<form class="side-panel__form" novalidate (submit)="save($event)">
+  <div class="side-panel__body">
+    <label class="field">
+      <span>Name</span>
+      <input type="text" placeholder="Project name" [formField]="form.name" />
+      @if (form.name().touched() && form.name().errors().length) {
+        <small class="field__error">{{ form.name().errors()[0].message }}</small>
+      }
+    </label>
+
+    <label class="field">
+      <span>Category</span>
+      <select [formField]="form.category">
+        <option value="">Select a category…</option>
+        @for (category of options().categories; track category.id) {
+          <option [value]="category.id">{{ category.name }}</option>
+        }
+      </select>
+      @if (form.category().touched() && form.category().errors().length) {
+        <small class="field__error">{{ form.category().errors()[0].message }}</small>
+      }
+    </label>
+
+    @if (project(); as p) {
+      <div class="field">
+        <span>Customer</span>
+        <p>{{ p.customer.name }} <small class="text-muted">(cannot be changed)</small></p>
+      </div>
+    } @else {
+      <label class="field">
+        <span>Customer</span>
+        <select [formField]="form.customer">
+          <option value="">Select a customer…</option>
+          @for (customer of options().customers; track customer.id) {
+            <option [value]="customer.id">{{ customer.name }}</option>
+          }
+        </select>
+        <small class="text-muted">Every member of this customer will see and manage the project.</small>
+        @if (form.customer().touched() && form.customer().errors().length) {
+          <small class="field__error">{{ form.customer().errors()[0].message }}</small>
+        }
+      </label>
+    }
+  </div>
+
+  <footer class="side-panel__footer">
+    <button class="btn btn--ghost" type="button" (click)="ref.close()">Cancel</button>
+    <button class="btn" type="submit" [disabled]="saving()">
+      {{ saving() ? 'Saving…' : isEdit() ? 'Save' : 'Create project' }}
+    </button>
+  </footer>
+</form>

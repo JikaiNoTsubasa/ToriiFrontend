@@ -24,6 +24,7 @@ interface NavItem {
 const NAV: NavItem[] = [
   { label: 'Home', icon: 'fa fa-home', path: '/' },
   { label: 'Tickets', icon: 'fa fa-ticket', path: '/tickets' },
+  { label: 'Projects', icon: 'fa fa-folder-open', path: '/projects' },
   {
     label: 'Administration',
     icon: 'fa fa-gear',
@@ -40,6 +41,7 @@ const NAV: NavItem[] = [
       { label: 'Singpass', icon: 'fa fa-id-card', path: '/admin/singpass' },
       { label: 'Customers', icon: 'fa fa-building', path: '/admin/customers' },
       { label: 'Tickets', icon: 'fa fa-ticket', path: '/admin/tickets' },
+      { label: 'Project categories', icon: 'fa fa-tags', path: '/admin/project-categories' },
     ],
   },
 ];

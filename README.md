@@ -91,8 +91,10 @@ src/app/
 │                  #   latest tickets, activity / priority / status charts), profile (avatar, email, password, sessions),
 │                  # tickets (list, `/tickets/new`, details `/tickets/:number`
 │                  #   with one channel-thread per channel), 
+│                  # projects (list, details `/projects/:code`, project-form-panel: projects of the
+│                  #   user's customers, managed by every member of the customer)
 │                  # admin/ (users, account-requests, singpass settings, customers, customer-details,
-│                  #   ticket-config: ticket edges)
+│                  #   ticket-config: ticket edges, project-categories)
 ├── layout/        # shell (sidebar with submenus + content), topbar,
 │                  # notification-bell (unread badge + panel; InboxService polls every 30 s,
 │                  #   toasts new replies with an "Open" link, prefixes the tab title "(3)")

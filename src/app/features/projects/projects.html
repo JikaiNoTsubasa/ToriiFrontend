@@ -1,0 +1,163 @@
+<!-- Page with a pinned topbar + the list of the projects of the user's customers. -->
+<app-topbar heading="Projects">
+  <span class="text-muted">
+    {{ totalCount() }} {{ isFiltered() ? 'matching ' : '' }}project{{ totalCount() > 1 ? 's' : '' }}
+  </span>
+  <button class="btn btn--ghost" type="button" [disabled]="projects.isLoading()" (click)="projects.reload()">
+    <i class="fas fa-rotate"></i> Refresh
+  </button>
+  @if (canCreate()) {
+    <button class="btn" type="button" (click)="openCreate()">+ New project</button>
+  } @else {
+    <button
+      class="btn"
+      type="button"
+      disabled
+      [attr.title]="
+        options.value().customers.length === 0
+          ? 'You are not a member of any customer yet.'
+          : 'No project category exists yet: ask an administrator.'
+      "
+    >
+      + New project
+    </button>
+  }
+</app-topbar>
+
+<div class="page">
+  <div class="panel">
+    <!-- Search bar with the filters built in -->
+    <div class="search-bar" role="search">
+      <i class="fas fa-magnifying-glass search-bar__icon" aria-hidden="true"></i>
+      <input
+        class="search-bar__input"
+        type="search"
+        placeholder="Search by code or name…"
+        aria-label="Search projects by code or name"
+        [value]="searchInput()"
+        (input)="searchInput.set($any($event.target).value)"
+      />
+
+      <app-filter-menu
+        label="Category"
+        icon="fas fa-tags"
+        [options]="categoryOptions()"
+        [selected]="selectedCategories()"
+        (selectedChange)="setCategories($event)"
+      />
+
+      <!-- Only useful when the user belongs to several customers. -->
+      @if (customerOptions().length > 1) {
+        <app-filter-menu
+          label="Customer"
+          icon="fas fa-building"
+          [options]="customerOptions()"
+          [selected]="selectedCustomers()"
+          (selectedChange)="setCustomers($event)"
+        />
+      }
+
+      @if (isFiltered()) {
+        <button class="btn btn--ghost btn--sm" type="button" (click)="resetFilters()">
+          <i class="fas fa-xmark"></i> Reset
+        </button>
+      }
+    </div>
+
+    <table class="table table--clickable">
+      <thead>
+        <tr>
+          <th [attr.aria-sort]="ariaSort('CODE')">
+            <ng-container *ngTemplateOutlet="sortButton; context: { field: 'CODE', label: 'Code' }" />
+          </th>
+          <th [attr.aria-sort]="ariaSort('NAME')">
+            <ng-container *ngTemplateOutlet="sortButton; context: { field: 'NAME', label: 'Name' }" />
+          </th>
+          <th [attr.aria-sort]="ariaSort('CATEGORY')">
+            <ng-container *ngTemplateOutlet="sortButton; context: { field: 'CATEGORY', label: 'Category' }" />
+          </th>
+          <th [attr.aria-sort]="ariaSort('CUSTOMER')">
+            <ng-container *ngTemplateOutlet="sortButton; context: { field: 'CUSTOMER', label: 'Customer' }" />
+          </th>
+          <th [attr.aria-sort]="ariaSort('CREATED_BY')">
+            <ng-container *ngTemplateOutlet="sortButton; context: { field: 'CREATED_BY', label: 'Created by' }" />
+          </th>
+          <th [attr.aria-sort]="ariaSort('CREATED_AT')">
+            <ng-container *ngTemplateOutlet="sortButton; context: { field: 'CREATED_AT', label: 'Created' }" />
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (project of rows(); track project.id) {
+          <tr [routerLink]="['/projects', project.code]" (contextmenu)="onContextMenu($event, project)">
+            <td class="table__code">
+              <a class="table__link" [routerLink]="['/projects', project.code]">{{ project.code }}</a>
+            </td>
+            <td>{{ project.name }}</td>
+            <td><span class="badge">{{ project.category.name }}</span></td>
+            <td class="text-muted">{{ project.customer.name }}</td>
+            <td>
+              <span class="user-chip">
+                <img class="user-chip__avatar" [src]="project.createdBy.avatarUrl" alt="" />
+                {{ project.createdBy.displayName }}
+              </span>
+            </td>
+            <td class="table__date">
+              <time [attr.datetime]="project.createdAt" [attr.title]="project.createdAt | date: 'EEEE, MMMM d, y, HH:mm'">
+                {{ project.createdAt | date: 'MMM d, y' }}
+              </time>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td class="table__empty" colspan="6">
+              @if (emptySelection()) {
+                Select at least one value in each filter to see projects.
+                <button class="link" type="button" (click)="resetFilters()">Reset filters</button>
+              } @else if (projects.isLoading()) {
+                Loading projects…
+              } @else if (projects.error()) {
+                Unable to load projects.
+              } @else if (isFiltered()) {
+                No project matches your filters.
+                <button class="link" type="button" (click)="resetFilters()">Reset filters</button>
+              } @else {
+                No projects yet.
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    @if (totalCount() > 0) {
+      <app-pagination
+        itemLabel="project"
+        [page]="page()"
+        [pageSize]="pageSize"
+        [totalCount]="totalCount()"
+        (pageChange)="goToPage($event)"
+      />
+    }
+  </div>
+</div>
+
+<!-- Sortable column header: label + direction arrow (server-side sort). -->
+<ng-template #sortButton let-field="field" let-label="label">
+  <button
+    class="table__sort"
+    type="button"
+    [class.table__sort--active]="sort().field === field"
+    [attr.title]="'Sort by ' + label.toLowerCase()"
+    (click)="sortBy(field)"
+  >
+    {{ label }}
+    <i
+      class="fas table__sort-icon"
+      [class.fa-sort]="sort().field !== field"
+      [class.fa-sort-up]="sort().field === field && sort().direction === 'ASC'"
+      [class.fa-sort-down]="sort().field === field && sort().direction === 'DESC'"
+      aria-hidden="true"
+    ></i>
+  </button>
+</ng-template>

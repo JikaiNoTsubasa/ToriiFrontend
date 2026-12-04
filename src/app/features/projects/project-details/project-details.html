@@ -1,0 +1,65 @@
+<app-topbar [heading]="project.value()?.name ?? 'Project'">
+  <a class="btn btn--ghost" routerLink="/projects"><i class="fa fa-arrow-left"></i> Projects</a>
+  @if (project.value()) {
+    <button class="btn btn--ghost" type="button" [disabled]="busy()" (click)="openEdit()">
+      <i class="fas fa-pen"></i> Edit
+    </button>
+    <button class="btn btn--danger" type="button" [disabled]="busy()" (click)="remove()">
+      <i class="fa fa-trash"></i> Delete
+    </button>
+  }
+</app-topbar>
+
+<div class="page">
+  @if (project.value(); as p) {
+    <div class="panel detail">
+      <dl class="detail__meta">
+        <div class="detail__meta-item">
+          <dt class="text-muted">Code</dt>
+          <dd>
+            <span class="table__code">{{ p.code }}</span>
+            <button class="btn btn--ghost btn--sm" type="button" title="Copy code" (click)="copyCode(p.code)">
+              <i class="fas fa-copy"></i>
+            </button>
+          </dd>
+        </div>
+        <div class="detail__meta-item">
+          <dt class="text-muted">Name</dt>
+          <dd>{{ p.name }}</dd>
+        </div>
+        <div class="detail__meta-item">
+          <dt class="text-muted">Category</dt>
+          <dd><span class="badge">{{ p.category.name }}</span></dd>
+        </div>
+        <div class="detail__meta-item">
+          <dt class="text-muted">Customer</dt>
+          <dd>{{ p.customer.name }}</dd>
+        </div>
+        <div class="detail__meta-item">
+          <dt class="text-muted">Created by</dt>
+          <dd>
+            <span class="user-chip">
+              <img class="user-chip__avatar" [src]="p.createdBy.avatarUrl" alt="" />
+              {{ p.createdBy.displayName }}
+            </span>
+          </dd>
+        </div>
+        <div class="detail__meta-item">
+          <dt class="text-muted">Created</dt>
+          <dd>{{ p.createdAt | date: 'MMM d, y, HH:mm' }}</dd>
+        </div>
+        <div class="detail__meta-item">
+          <dt class="text-muted">Updated</dt>
+          <dd>{{ p.updatedAt ? (p.updatedAt | date: 'MMM d, y, HH:mm') : '—' }}</dd>
+        </div>
+      </dl>
+    </div>
+  } @else if (project.isLoading()) {
+    <div class="panel"><p class="text-muted">Loading project…</p></div>
+  } @else {
+    <div class="panel detail__empty">
+      <p>This project could not be found.</p>
+      <a class="btn btn--ghost" routerLink="/projects">Back to list</a>
+    </div>
+  }
+</div>

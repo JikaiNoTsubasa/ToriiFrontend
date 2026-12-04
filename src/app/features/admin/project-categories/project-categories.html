@@ -1,0 +1,61 @@
+<app-topbar heading="Project categories">
+  <span class="text-muted">
+    {{ categories.value().length }} categor{{ categories.value().length > 1 ? 'ies' : 'y' }}
+  </span>
+  <button class="btn" type="button" (click)="openCreate()">+ New category</button>
+</app-topbar>
+
+<div class="page">
+  <div class="panel">
+    <p class="text-muted panel__hint">
+      Categories are shared by every customer: users pick one when they create a project. A
+      category still used by projects cannot be deleted.
+    </p>
+
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th class="table__num">Projects</th>
+          <th>Updated</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (category of categories.value(); track category.id) {
+          <tr (contextmenu)="onContextMenu($event, category)">
+            <td>{{ category.name }}</td>
+            <td class="table__num">{{ category.projectCount }}</td>
+            <td class="text-muted">{{ (category.updatedAt ?? category.createdAt) | date: 'MMM d, y' }}</td>
+            <td class="table__actions">
+              <button class="btn btn--ghost btn--sm" type="button" [disabled]="busy()" (click)="openEdit(category)">
+                <i class="fas fa-pen"></i> Edit
+              </button>
+              <button
+                class="btn btn--ghost btn--sm"
+                type="button"
+                [disabled]="busy() || category.projectCount > 0"
+                [attr.title]="category.projectCount > 0 ? 'Still used by projects.' : null"
+                (click)="remove(category)"
+              >
+                Delete
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td class="table__empty" colspan="4">
+              @if (categories.isLoading()) {
+                Loading categories…
+              } @else if (categories.error()) {
+                Unable to load categories.
+              } @else {
+                No project categories yet: users cannot create projects.
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
