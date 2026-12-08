@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { PagedResult } from '../http/paged-result';
-import { CreateProjectRequest, Project, ProjectOptions, UpdateProjectRequest } from './project.models';
+import { CreateProjectRequest, Project, ProjectAccess, ProjectOptions, UpdateProjectRequest } from './project.models';
 import { ProjectSort } from './project-sort';
 
 /**
@@ -64,6 +64,21 @@ export class ProjectService {
       const value = code();
       return value ? `${this.baseUrl}/${encodeURIComponent(value)}` : undefined;
     });
+  }
+
+  /**
+   * Whether the Projects feature is enabled for the signed-in user (feature flag of their
+   * customers); reloads when `userId()` changes, idle while it is `undefined`.
+   */
+  access(userId: () => number | undefined): HttpResourceRef<ProjectAccess> {
+    return httpResource<ProjectAccess>(() => (userId() === undefined ? undefined : `${this.baseUrl}/access`), {
+      defaultValue: { enabled: false },
+    });
+  }
+
+  /** One-shot access check (route guard). */
+  fetchAccess(): Observable<ProjectAccess> {
+    return this.http.get<ProjectAccess>(`${this.baseUrl}/access`);
   }
 
   /** The user's customers and the categories (choices of the project form). */

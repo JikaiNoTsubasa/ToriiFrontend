@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { adminGuard } from './core/guards/admin.guard';
 import { authGuard } from './core/guards/auth.guard';
+import { projectsGuard } from './core/guards/projects.guard';
 
 export const routes: Routes = [
   {
@@ -54,10 +55,12 @@ export const routes: Routes = [
       },
       {
         path: 'projects',
+        canMatch: [projectsGuard],
         loadComponent: () => import('./features/projects/projects').then((m) => m.Projects),
       },
       {
         path: 'projects/:code',
+        canMatch: [projectsGuard],
         loadComponent: () =>
           import('./features/projects/project-details/project-details').then((m) => m.ProjectDetails),
       },

@@ -36,3 +36,8 @@ export interface UpdateProjectRequest {
   name: string;
   categoryId: number;
 }
+
+/** Mirror of `ProjectAccessDto`: the Projects feature is enabled for one of the user's customers. */
+export interface ProjectAccess {
+  enabled: boolean;
+}

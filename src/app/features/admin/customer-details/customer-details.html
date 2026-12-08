@@ -20,6 +20,10 @@
           <dd>{{ c.name }}</dd>
         </div>
         <div class="detail__meta-item">
+          <dt class="text-muted">Projects</dt>
+          <dd>{{ c.projectsEnabled ? 'Enabled' : 'Disabled' }}</dd>
+        </div>
+        <div class="detail__meta-item">
           <dt class="text-muted">Created</dt>
           <dd>{{ c.createdAt | date: 'MMM d, y, HH:mm' }}</dd>
         </div>

@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { UserDto } from '../auth/auth.models';
-import { CustomerDetail, CustomerListItem } from './admin-customer.models';
+import { CustomerDetail, CustomerListItem, CustomerUpsertRequest } from './admin-customer.models';
 
 /**
  * Customer administration (`/api/admin/*` routes, ADMIN only).
@@ -41,12 +41,12 @@ export class AdminCustomerService {
     );
   }
 
-  create(name: string): Observable<CustomerDetail> {
-    return this.http.post<CustomerDetail>(this.baseUrl, { name });
+  create(request: CustomerUpsertRequest): Observable<CustomerDetail> {
+    return this.http.post<CustomerDetail>(this.baseUrl, request);
   }
 
-  rename(id: number, name: string): Observable<CustomerDetail> {
-    return this.http.put<CustomerDetail>(`${this.baseUrl}/${id}`, { name });
+  update(id: number, request: CustomerUpsertRequest): Observable<CustomerDetail> {
+    return this.http.put<CustomerDetail>(`${this.baseUrl}/${id}`, request);
   }
 
   delete(id: number): Observable<void> {

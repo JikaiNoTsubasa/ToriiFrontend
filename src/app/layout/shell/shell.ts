@@ -4,6 +4,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter, map } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { AdminAccountRequestService } from '../../core/services/admin-account-request.service';
+import { ProjectService } from '../../core/services/project.service';
 import { NotificationBell } from '../notification-bell/notification-bell';
 
 /**
@@ -16,6 +17,8 @@ interface NavItem {
   path: string;
   /** Visible to ADMINs only (the route must be guarded too). */
   adminOnly?: boolean;
+  /** Visible only when the Projects feature is enabled for one of the user's customers. */
+  requiresProjects?: boolean;
   children?: NavItem[];
   /** Shows the pending account requests count next to the entry. */
   showsAccountRequests?: boolean;
@@ -24,7 +27,7 @@ interface NavItem {
 const NAV: NavItem[] = [
   { label: 'Home', icon: 'fa fa-home', path: '/' },
   { label: 'Tickets', icon: 'fa fa-ticket', path: '/tickets' },
-  { label: 'Projects', icon: 'fa fa-folder-open', path: '/projects' },
+  { label: 'Projects', icon: 'fa fa-folder-open', path: '/projects', requiresProjects: true },
   {
     label: 'Administration',
     icon: 'fa fa-gear',
@@ -58,6 +61,9 @@ export class Shell {
 
   protected readonly user = this.auth.user;
 
+  /** Projects feature flag of the signed-in user's customers. */
+  private readonly projectAccess = inject(ProjectService).access(() => this.user()?.id);
+
   /** Current URL, used to expand the active section. */
   private readonly url = toSignal(
     this.router.events.pipe(
@@ -67,10 +73,11 @@ export class Shell {
     { initialValue: this.router.url },
   );
 
-  /** Menu filtered by the signed-in user's role. */
+  /** Menu filtered by the signed-in user's role and feature flags. */
   protected readonly nav = computed(() => {
     const isAdmin = this.auth.isAdmin();
-    return NAV.filter((item) => !item.adminOnly || isAdmin);
+    const projectsEnabled = this.projectAccess.value().enabled;
+    return NAV.filter((item) => (!item.adminOnly || isAdmin) && (!item.requiresProjects || projectsEnabled));
   });
 
   /** Badge of an entry (0 = none); a section shows the total of its children. */

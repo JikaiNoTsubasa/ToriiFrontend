@@ -7,6 +7,11 @@
         <small class="field__error">{{ form.name().errors()[0].message }}</small>
       }
     </label>
+
+    <label class="field field--checkbox">
+      <input type="checkbox" [formField]="form.projectsEnabled" />
+      <span>Projects <small class="text-muted">(members see the Projects menu)</small></span>
+    </label>
   </div>
 
   <footer class="side-panel__footer">

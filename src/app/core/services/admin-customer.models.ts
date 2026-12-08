@@ -4,6 +4,8 @@ import { UserDto } from '../auth/auth.models';
 export interface CustomerListItem {
   id: number;
   name: string;
+  /** Feature flag: members see the Projects menu. */
+  projectsEnabled: boolean;
   memberCount: number;
   createdAt: string;
 }
@@ -12,7 +14,15 @@ export interface CustomerListItem {
 export interface CustomerDetail {
   id: number;
   name: string;
+  /** Feature flag: members see the Projects menu. */
+  projectsEnabled: boolean;
   createdAt: string;
   updatedAt: string | null;
   members: UserDto[];
+}
+
+/** Mirror of `CustomerUpsertRequest` (Torii.Api.Dtos). */
+export interface CustomerUpsertRequest {
+  name: string;
+  projectsEnabled: boolean;
 }

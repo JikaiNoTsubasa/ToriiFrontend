@@ -11,6 +11,7 @@
       <thead>
         <tr>
           <th>Name</th>
+          <th>Projects</th>
           <th class="table__num">Members</th>
           <th>Created</th>
           <th></th>
@@ -20,6 +21,13 @@
         @for (customer of customers.value(); track customer.id) {
           <tr [routerLink]="[customer.id]" (contextmenu)="onContextMenu($event, customer)">
             <td><a class="table__link" [routerLink]="[customer.id]">{{ customer.name }}</a></td>
+            <td>
+              @if (customer.projectsEnabled) {
+                <span class="badge badge--done">Enabled</span>
+              } @else {
+                <span class="text-muted">—</span>
+              }
+            </td>
             <td class="table__num">{{ customer.memberCount }}</td>
             <td class="text-muted">{{ customer.createdAt | date: 'MMM d, y' }}</td>
             <td class="table__actions">
@@ -35,7 +43,7 @@
           </tr>
         } @empty {
           <tr>
-            <td class="table__empty" colspan="4">
+            <td class="table__empty" colspan="5">
               @if (customers.isLoading()) {
                 Loading customers…
               } @else if (customers.error()) {
