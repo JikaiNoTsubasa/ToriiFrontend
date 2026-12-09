@@ -1,0 +1,43 @@
+<form class="side-panel__form" novalidate (submit)="export($event)">
+  <div class="side-panel__body">
+    <p class="text-muted">
+      Every time entry booked on the project's tasks between these days (both included), with totals
+      per user and per task.
+    </p>
+
+    <div class="time-export__presets" role="group" aria-label="Period shortcuts">
+      @for (preset of presets; track preset.label) {
+        <button
+          class="btn btn--sm"
+          type="button"
+          [class.btn--ghost]="!isActive(preset)"
+          (click)="apply(preset)"
+        >
+          {{ preset.label }}
+        </button>
+      }
+    </div>
+
+    <div class="time-export__range">
+      <label class="field">
+        <span>From</span>
+        <input type="date" [value]="from()" (input)="from.set($any($event.target).value)" />
+      </label>
+      <label class="field">
+        <span>To</span>
+        <input type="date" [value]="to()" (input)="to.set($any($event.target).value)" />
+      </label>
+    </div>
+    @if (error(); as message) {
+      <small class="field__error">{{ message }}</small>
+    }
+  </div>
+
+  <footer class="side-panel__footer">
+    <button class="btn btn--ghost" type="button" (click)="ref.close()">Cancel</button>
+    <button class="btn" type="submit" [disabled]="exporting() || error() !== null">
+      <i class="fas fa-file-excel" aria-hidden="true"></i>
+      {{ exporting() ? 'Exporting…' : 'Export to Excel' }}
+    </button>
+  </footer>
+</form>

@@ -9,6 +9,7 @@ import {
   TaskComment,
   TaskDetails,
   TaskFile,
+  TaskFolder,
   TaskListItem,
   TaskProgress,
   TaskStatus,
@@ -122,17 +123,64 @@ export class TaskService {
     return this.http.put<TaskListItem>(`${this.taskUrl(projectCode, taskCode)}/status`, { status });
   }
 
-  /** Moves a task under `parentCode` (`null` = root) at `position` among its new siblings. */
+  /**
+   * Moves a task under `parentCode`, or to the root in `folderId` (`null` = no folder; ignored
+   * for a subtask), at `position` among its new siblings.
+   */
   move(
     projectCode: string,
     taskCode: string,
     parentCode: string | null,
     position: number,
+    folderId: number | null = null,
   ): Observable<void> {
     return this.http.put<void>(`${this.taskUrl(projectCode, taskCode)}/move`, {
       parentCode,
       position,
+      folderId,
     });
+  }
+
+  /** Every live folder of the project, flat (tree built from `parentId` / `position`). */
+  folders(projectCode: () => string | undefined): HttpResourceRef<TaskFolder[]> {
+    return httpResource<TaskFolder[]>(
+      () => {
+        const code = projectCode();
+        return code ? `${this.projectUrl(code)}/task-folders` : undefined;
+      },
+      { defaultValue: [] },
+    );
+  }
+
+  createFolder(projectCode: string, name: string, parentId: number | null): Observable<TaskFolder> {
+    return this.http.post<TaskFolder>(`${this.projectUrl(projectCode)}/task-folders`, {
+      name,
+      parentId,
+    });
+  }
+
+  renameFolder(projectCode: string, id: number, name: string): Observable<TaskFolder> {
+    return this.http.put<TaskFolder>(`${this.projectUrl(projectCode)}/task-folders/${id}`, {
+      name,
+    });
+  }
+
+  /** Moves a folder into `parentId` (`null` = top level) at `position` among its new siblings. */
+  moveFolder(
+    projectCode: string,
+    id: number,
+    parentId: number | null,
+    position: number,
+  ): Observable<void> {
+    return this.http.put<void>(`${this.projectUrl(projectCode)}/task-folders/${id}/move`, {
+      parentId,
+      position,
+    });
+  }
+
+  /** Deletes the folder and its subfolders; their tasks go back to "no folder". */
+  deleteFolder(projectCode: string, id: number): Observable<void> {
+    return this.http.delete<void>(`${this.projectUrl(projectCode)}/task-folders/${id}`);
   }
 
   /** Deletes the task and its whole subtree. */
@@ -181,6 +229,14 @@ export class TaskService {
     return this.http.delete<TaskProgress>(
       `${this.taskUrl(projectCode, taskCode)}/time-entries/${id}`,
     );
+  }
+
+  /** Excel export of the project's booked time, `from` → `to` (`yyyy-MM-dd`, both included). */
+  exportTime(projectCode: string, from: string, to: string): Observable<Blob> {
+    return this.http.get(`${this.projectUrl(projectCode)}/time-entries/export`, {
+      params: { from, to },
+      responseType: 'blob',
+    });
   }
 
   comments(

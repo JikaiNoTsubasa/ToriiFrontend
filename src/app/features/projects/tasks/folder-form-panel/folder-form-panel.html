@@ -1,0 +1,23 @@
+<form class="side-panel__form" novalidate (submit)="save($event)">
+  <div class="side-panel__body">
+    @if (!isEdit() && parentPath()) {
+      <p class="text-muted">
+        <i class="fas fa-folder" aria-hidden="true"></i> Inside {{ parentPath() }}
+      </p>
+    }
+    <label class="field">
+      <span>Name</span>
+      <input type="text" placeholder="e.g. Sprint 12, Authentication…" [formField]="form.name" />
+      @if (form.name().touched() && form.name().errors().length) {
+        <small class="field__error">{{ form.name().errors()[0].message }}</small>
+      }
+    </label>
+  </div>
+
+  <footer class="side-panel__footer">
+    <button class="btn btn--ghost" type="button" (click)="ref.close()">Cancel</button>
+    <button class="btn" type="submit" [disabled]="saving()">
+      {{ saving() ? 'Saving…' : isEdit() ? 'Rename' : 'Create folder' }}
+    </button>
+  </footer>
+</form>

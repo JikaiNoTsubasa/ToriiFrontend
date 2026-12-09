@@ -16,15 +16,34 @@ export interface TaskStatusMeta {
   label: string;
   /** Badge modifier class (styles.scss). */
   badge: string;
+  /** Accent color (radial menu button), matching the badge. */
+  color: string;
+  /** Font Awesome icon. */
+  icon: string;
 }
 
 export const TASK_STATUS_META: ApiEnumMap<TaskStatus, TaskStatusMeta> = {
-  TODO: { label: 'To do', badge: 'badge--new' },
-  IN_PROGRESS: { label: 'In progress', badge: 'badge--ongoing' },
-  IN_REVIEW: { label: 'In review', badge: 'badge--hold' },
-  BLOCKED: { label: 'Blocked', badge: 'badge--waiting' },
-  DONE: { label: 'Done', badge: 'badge--done' },
-  CANCELLED: { label: 'Cancelled', badge: 'badge--cancelled' },
+  TODO: { label: 'To do', badge: 'badge--new', color: '#bc002d', icon: 'far fa-circle' },
+  IN_PROGRESS: {
+    label: 'In progress',
+    badge: 'badge--ongoing',
+    color: '#0b62c4',
+    icon: 'fas fa-person-running',
+  },
+  IN_REVIEW: {
+    label: 'In review',
+    badge: 'badge--hold',
+    color: '#6b4fa0',
+    icon: 'fas fa-magnifying-glass',
+  },
+  BLOCKED: { label: 'Blocked', badge: 'badge--waiting', color: '#c47a0b', icon: 'fas fa-ban' },
+  DONE: { label: 'Done', badge: 'badge--done', color: '#1f7a3d', icon: 'fas fa-check' },
+  CANCELLED: {
+    label: 'Cancelled',
+    badge: 'badge--cancelled',
+    color: '#6f6f6f',
+    icon: 'fas fa-xmark',
+  },
 };
 
 /** Mirror of `TaskCategoryRefDto`. */
@@ -52,6 +71,8 @@ export interface TaskListItem {
   id: number;
   code: string;
   parentId: number | null;
+  /** Folder of a root task (`null` = no folder; always `null` for a subtask). */
+  folderId: number | null;
   position: number;
   title: string;
   status: TaskStatus;
@@ -88,9 +109,56 @@ export interface CreateTaskRequest {
   estimatedMinutes: number | null;
   responsibleIds: number[];
   status: TaskStatus;
+  /** Folder of a root task (ignored for a subtask). Always send it on update: `null` = no folder. */
+  folderId: number | null;
 }
 
 export type UpdateTaskRequest = Omit<CreateTaskRequest, 'parentCode'>;
+
+/** Mirror of `TaskFolderDto`: `taskCount` = root tasks filed directly in the folder. */
+export interface TaskFolder {
+  id: number;
+  parentId: number | null;
+  position: number;
+  name: string;
+  taskCount: number;
+}
+
+/** Node of the folder tree built client-side. */
+export interface TaskFolderNode {
+  folder: TaskFolder;
+  depth: number;
+  children: TaskFolderNode[];
+}
+
+/** Builds the folder tree (siblings by position) from the flat list. */
+export function buildFolderTree(folders: readonly TaskFolder[]): TaskFolderNode[] {
+  const ids = new Set(folders.map((f) => f.id));
+  const byParent = new Map<number | null, TaskFolder[]>();
+  for (const folder of folders) {
+    const key = folder.parentId !== null && ids.has(folder.parentId) ? folder.parentId : null;
+    byParent.set(key, [...(byParent.get(key) ?? []), folder]);
+  }
+  const build = (parentId: number | null, depth: number): TaskFolderNode[] =>
+    (byParent.get(parentId) ?? [])
+      .sort((a, b) => a.position - b.position || a.id - b.id)
+      .map((folder) => ({ folder, depth, children: build(folder.id, depth + 1) }));
+  return build(null, 0);
+}
+
+/** "Parent / Child" path of a folder, for pickers and filters. */
+export function folderPath(folder: TaskFolder, folders: readonly TaskFolder[]): string {
+  const byId = new Map(folders.map((f) => [f.id, f]));
+  const names = [folder.name];
+  let parentId = folder.parentId;
+  while (parentId !== null && names.length <= folders.length) {
+    const parent = byId.get(parentId);
+    if (!parent) break;
+    names.unshift(parent.name);
+    parentId = parent.parentId;
+  }
+  return names.join(' / ');
+}
 
 /** Mirror of `TaskProgressDto`. */
 export interface TaskProgress {

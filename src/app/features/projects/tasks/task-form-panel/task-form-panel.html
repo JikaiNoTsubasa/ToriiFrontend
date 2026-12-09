@@ -15,6 +15,18 @@
       }
     </label>
 
+    @if (isRoot() && folderChoices().length) {
+      <label class="field">
+        <span>Folder</span>
+        <select [formField]="form.folder">
+          <option value="">No folder</option>
+          @for (choice of folderChoices(); track choice.id) {
+            <option [value]="choice.id">{{ choice.label }}</option>
+          }
+        </select>
+      </label>
+    }
+
     <div class="task-form__row">
       <label class="field">
         <span>Category</span>

@@ -1,0 +1,60 @@
+<div class="side-panel__form">
+  <div class="side-panel__body">
+    <ul class="folder-picker" aria-label="Destination folder">
+      <li>
+        <label
+          class="folder-picker__option"
+          [class.folder-picker__option--selected]="selected() === null"
+        >
+          <input
+            type="radio"
+            name="folder"
+            [checked]="selected() === null"
+            (change)="selected.set(null)"
+          />
+          <i class="fas fa-inbox" aria-hidden="true"></i> {{ noneLabel() }}
+          @if (currentId() === null) {
+            <small class="text-muted">(current)</small>
+          }
+        </label>
+      </li>
+      @for (row of rows(); track row.folder.id) {
+        <li>
+          <label
+            class="folder-picker__option"
+            [class.folder-picker__option--selected]="selected() === row.folder.id"
+            [class.is-disabled]="isExcluded(row.folder.id)"
+            [style.padding-left.rem]="0.75 + (row.depth + 1) * 1.2"
+          >
+            <input
+              type="radio"
+              name="folder"
+              [checked]="selected() === row.folder.id"
+              [disabled]="isExcluded(row.folder.id)"
+              (change)="selected.set(row.folder.id)"
+            />
+            <i class="fas fa-folder" aria-hidden="true"></i> {{ row.folder.name }}
+            @if (currentId() === row.folder.id) {
+              <small class="text-muted">(current)</small>
+            }
+          </label>
+        </li>
+      }
+    </ul>
+    @if (hint()) {
+      <small class="text-muted">{{ hint() }}</small>
+    }
+  </div>
+
+  <footer class="side-panel__footer">
+    <button class="btn btn--ghost" type="button" (click)="ref.close()">Cancel</button>
+    <button
+      class="btn"
+      type="button"
+      [disabled]="selected() === currentId() && !hint()"
+      (click)="confirm()"
+    >
+      Move here
+    </button>
+  </footer>
+</div>

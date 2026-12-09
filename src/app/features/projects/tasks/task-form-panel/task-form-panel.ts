@@ -2,6 +2,7 @@ import { Component, computed, inject, input, linkedSignal, signal } from '@angul
 import { form, FormField, maxLength, required, submit, validate } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 import {
+  buildFolderTree,
   formatDuration,
   MAX_ESTIMATE_MINUTES,
   parseDuration,
@@ -9,6 +10,8 @@ import {
   TASK_STATUSES,
   TaskCategory,
   TaskDetails,
+  TaskFolder,
+  TaskFolderNode,
   TaskStatus,
 } from '../../../../core/services/task.models';
 import { TaskService } from '../../../../core/services/task.service';
@@ -23,6 +26,8 @@ interface TaskForm {
   status: TaskStatus;
   estimate: string;
   description: string;
+  /** Folder of a root task ('' = no folder). */
+  folder: string;
 }
 
 /**
@@ -46,11 +51,38 @@ export class TaskFormPanel {
   readonly task = input<TaskDetails | null>(null);
   /** Parent of a new task (`null` = root task); ignored when editing. */
   readonly parentCode = input<string | null>(null);
+  /** Folders of the project (a root task can be filed in one). */
+  readonly folders = input<readonly TaskFolder[]>([]);
+  /** Folder of a new root task (`null` = no folder); ignored when editing. */
+  readonly folderId = input<number | null>(null);
 
   protected readonly statuses = TASK_STATUSES;
   protected readonly statusMeta = TASK_STATUS_META;
   protected readonly isEdit = computed(() => this.task() !== null);
   protected readonly saving = signal(false);
+
+  /** Only root tasks are filed in folders (a subtask follows its parent). */
+  protected readonly isRoot = computed(() => {
+    const task = this.task();
+    return task ? task.parentId === null : this.parentCode() === null;
+  });
+
+  /** Folder choices in tree order, indented by depth. */
+  protected readonly folderChoices = computed(() => {
+    const choices: { id: number; label: string }[] = [];
+    const walk = (nodes: TaskFolderNode[]) => {
+      for (const node of nodes) {
+        // Non-breaking spaces: a native <option> collapses regular ones.
+        choices.push({
+          id: node.folder.id,
+          label: `${'\u00a0\u00a0\u00a0'.repeat(node.depth)}${node.folder.name}`,
+        });
+        walk(node.children);
+      }
+    };
+    walk(buildFolderTree(this.folders()));
+    return choices;
+  });
 
   /** Parent of the task (edited task's parent, or the parent of the new task). */
   private readonly effectiveParentCode = computed(() => {
@@ -108,6 +140,7 @@ export class TaskFormPanel {
       status: task?.status ?? 'TODO',
       estimate: task?.estimatedMinutes != null ? formatDuration(task.estimatedMinutes) : '',
       description: task?.description ?? '',
+      folder: String((task ? task.folderId : this.folderId()) ?? ''),
     };
   });
   protected readonly form = form(this.model, (path) => {
@@ -159,7 +192,7 @@ export class TaskFormPanel {
       return;
     }
     await submit(this.form, async () => {
-      const { title, category, status, estimate, description } = this.model();
+      const { title, category, status, estimate, description, folder } = this.model();
       const request = {
         title,
         description: description || null,
@@ -167,6 +200,7 @@ export class TaskFormPanel {
         estimatedMinutes: parseDuration(estimate),
         responsibleIds: [...this.responsibleIds()],
         status,
+        folderId: this.isRoot() && folder ? Number(folder) : null,
       };
       const task = this.task();
       this.saving.set(true);

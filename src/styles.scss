@@ -4101,3 +4101,77 @@ $color-overtime: #d93025; // booked time over the estimate
   flex-direction: column;
   gap: 0.5rem;
 }
+
+/* ----- Time export panel ----- */
+.time-export__presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.time-export__range {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+/* ----- Task folders (list view) ----- */
+.task-tree__folder td {
+  background: rgba($color-border, 0.3);
+  font-weight: 600;
+}
+
+.task-tree__folder--none td {
+  background: transparent;
+  color: $color-muted;
+  font-weight: 500;
+}
+
+.task-tree__folder-icon {
+  color: #c47a0b;
+
+  .task-tree__folder--none & {
+    color: $color-muted;
+  }
+}
+
+.task-tree__folder-name {
+  white-space: nowrap;
+}
+
+/* Folder picker of the "Move to…" panel. */
+.folder-picker {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.folder-picker__option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid $color-border;
+  background: $color-input;
+  cursor: pointer;
+
+  input {
+    accent-color: $color-primary;
+  }
+
+  .fa-folder {
+    color: #c47a0b;
+  }
+
+  &:hover {
+    border-color: $color-primary;
+  }
+
+  &--selected {
+    border-color: $color-primary;
+    background: $color-primary-soft;
+  }
+}
