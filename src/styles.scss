@@ -1169,6 +1169,13 @@ $radial-stagger: 45ms; // appearance delay between 2 buttons
   &:hover .radial-menu__tooltip {
     opacity: 1;
   }
+
+  // Each button is its own stacking context (transform): the hovered one goes above its
+  // neighbours and the center button, so its tooltip is never covered.
+  &:hover,
+  &:focus-visible {
+    z-index: 2;
+  }
 }
 
 .radial-menu__close {
