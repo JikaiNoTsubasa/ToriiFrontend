@@ -54,6 +54,21 @@
         </div>
       </dl>
     </div>
+
+    <nav class="tabs project-tabs" aria-label="Project sections">
+      <button class="tabs__tab" type="button" [class.tabs__tab--active]="tab() === 'TASKS'" (click)="tab.set('TASKS')">
+        <i class="fas fa-list-check" aria-hidden="true"></i> Tasks
+      </button>
+      <button class="tabs__tab" type="button" [class.tabs__tab--active]="tab() === 'SETTINGS'" (click)="tab.set('SETTINGS')">
+        <i class="fas fa-gear" aria-hidden="true"></i> Settings
+      </button>
+    </nav>
+
+    @if (tab() === 'TASKS') {
+      <app-project-tasks [projectCode]="p.code" />
+    } @else {
+      <app-project-settings [projectCode]="p.code" />
+    }
   } @else if (project.isLoading()) {
     <div class="panel"><p class="text-muted">Loading project…</p></div>
   } @else {

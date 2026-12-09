@@ -1,0 +1,60 @@
+<div class="panel">
+  <div class="panel__head">
+    <h2 class="panel__title">
+      Task categories <span class="tabs__count">{{ categories.value().length }}</span>
+    </h2>
+    <p class="panel__hint text-muted">
+      Click a name to rename it. Every task of the project has one category.
+    </p>
+  </div>
+
+  <form class="inline-form" (submit)="add($event)">
+    <input
+      class="inline-form__grow"
+      type="text"
+      maxlength="64"
+      placeholder="New category, e.g. DevOps"
+      aria-label="New category name"
+      [value]="newName()"
+      (input)="newName.set($any($event.target).value)"
+    />
+    <button class="btn" type="submit" [disabled]="busy() || !newName().trim()">+ Add</button>
+  </form>
+
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th class="table__num">Tasks</th>
+        <th class="table__actions"><span class="visually-hidden">Actions</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (category of categories.value(); track category.id) {
+        <tr>
+          <td>
+            <app-editable-input-text [value]="category.name" (save)="rename(category, $event)" />
+          </td>
+          <td class="table__num">{{ category.taskCount }}</td>
+          <td class="table__actions">
+            <button
+              class="btn btn--ghost btn--sm"
+              type="button"
+              [disabled]="deleteHint(category) !== null"
+              [attr.title]="deleteHint(category) ?? 'Delete'"
+              (click)="remove(category)"
+            >
+              <i class="fas fa-trash" aria-hidden="true"></i>
+            </button>
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td class="table__empty" colspan="3">
+            {{ categories.isLoading() ? 'Loading…' : 'No category yet.' }}
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

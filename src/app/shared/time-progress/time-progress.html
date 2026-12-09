@@ -1,0 +1,22 @@
+@if (estimated() !== null) {
+  <span
+    class="time-progress__track"
+    role="progressbar"
+    [attr.aria-valuenow]="booked()"
+    [attr.aria-valuemax]="estimated()"
+    [attr.aria-label]="tooltip()"
+    [attr.title]="tooltip()"
+  >
+    <span class="time-progress__fill" [style.width.%]="widths().fill"></span>
+    <span class="time-progress__over" [style.width.%]="widths().over"></span>
+  </span>
+}
+@if (!compact() || estimated() === null) {
+  <span
+    class="time-progress__label"
+    [class.time-progress__label--over]="overtime() > 0"
+    [attr.title]="tooltip()"
+  >
+    {{ label() }}
+  </span>
+}

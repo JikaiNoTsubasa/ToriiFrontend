@@ -1,0 +1,89 @@
+<form class="side-panel__form" novalidate (submit)="save($event)">
+  <div class="side-panel__body">
+    @if (parent.value(); as p) {
+      <p class="text-muted">
+        <i class="fas fa-level-up-alt fa-rotate-90" aria-hidden="true"></i>
+        Subtask of <span class="table__code">{{ p.code }}</span> {{ p.title }}
+      </p>
+    }
+
+    <label class="field">
+      <span>Title</span>
+      <input type="text" placeholder="What needs to be done?" [formField]="form.title" />
+      @if (form.title().touched() && form.title().errors().length) {
+        <small class="field__error">{{ form.title().errors()[0].message }}</small>
+      }
+    </label>
+
+    <div class="task-form__row">
+      <label class="field">
+        <span>Category</span>
+        <select [formField]="form.category">
+          @for (category of categories(); track category.id) {
+            <option [value]="category.id">{{ category.name }}</option>
+          }
+        </select>
+        @if (form.category().touched() && form.category().errors().length) {
+          <small class="field__error">{{ form.category().errors()[0].message }}</small>
+        }
+      </label>
+
+      <label class="field">
+        <span>Status</span>
+        <select [formField]="form.status">
+          @for (status of statuses; track status) {
+            <option [value]="status">{{ statusMeta[status].label }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="field">
+        <span>Estimate</span>
+        <input type="text" placeholder="e.g. 1h30" [formField]="form.estimate" />
+        @if (budget() !== null) {
+          <small class="text-muted">Remaining parent budget: {{ durationOf(budget()!) }}</small>
+        }
+        @if (form.estimate().errors().length) {
+          <small class="field__error">{{ form.estimate().errors()[0].message }}</small>
+        }
+      </label>
+    </div>
+
+    <fieldset class="field task-form__responsibles">
+      <legend>Responsibles</legend>
+      @for (user of assignable(); track user.id) {
+        <label
+          class="task-form__responsible"
+          [class.task-form__responsible--selected]="responsibleIds().has(user.id)"
+        >
+          <input
+            type="checkbox"
+            [checked]="responsibleIds().has(user.id)"
+            (change)="toggleResponsible(user.id)"
+          />
+          <img class="user-chip__avatar" [src]="user.avatarUrl" alt="" />
+          {{ user.displayName }}
+        </label>
+      } @empty {
+        <small class="text-muted">No member to assign.</small>
+      }
+      <small class="text-muted">Only responsibles can book time on the task.</small>
+    </fieldset>
+
+    <div class="field">
+      <span>Description</span>
+      <app-rich-text-editor
+        placeholder="Detail the task… Type '/' to insert a block."
+        minHeight="10rem"
+        [formField]="form.description"
+      />
+    </div>
+  </div>
+
+  <footer class="side-panel__footer">
+    <button class="btn btn--ghost" type="button" (click)="ref.close()">Cancel</button>
+    <button class="btn" type="submit" [disabled]="saving()">
+      {{ saving() ? 'Saving…' : isEdit() ? 'Save' : 'Create task' }}
+    </button>
+  </footer>
+</form>

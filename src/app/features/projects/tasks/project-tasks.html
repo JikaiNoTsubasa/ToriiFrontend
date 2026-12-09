@@ -1,0 +1,314 @@
+<div class="panel">
+  <div class="task-toolbar">
+    <div class="task-toolbar__views" role="group" aria-label="View">
+      <button
+        class="btn btn--sm"
+        type="button"
+        [class.btn--ghost]="view() !== 'LIST'"
+        (click)="view.set('LIST')"
+      >
+        <i class="fas fa-list-ul" aria-hidden="true"></i> List
+      </button>
+      <button
+        class="btn btn--sm"
+        type="button"
+        [class.btn--ghost]="view() !== 'BOARD'"
+        (click)="view.set('BOARD')"
+      >
+        <i class="fas fa-table-columns" aria-hidden="true"></i> Board
+      </button>
+    </div>
+    <span class="text-muted"
+      >{{ tasks.value().length }} task{{ tasks.value().length === 1 ? '' : 's' }}</span
+    >
+    <span class="task-toolbar__spacer"></span>
+    @if (view() === 'LIST') {
+      <button class="btn btn--ghost btn--sm" type="button" (click)="expandAll()">
+        <i class="fas fa-angles-down" aria-hidden="true"></i> Expand all
+      </button>
+      <button class="btn btn--ghost btn--sm" type="button" (click)="collapseAll()">
+        <i class="fas fa-angles-up" aria-hidden="true"></i> Collapse all
+      </button>
+    } @else {
+      <label class="field--checkbox">
+        <input type="checkbox" [checked]="leavesOnly()" (change)="leavesOnly.set(!leavesOnly())" />
+        Leaf tasks only
+      </label>
+    }
+    <button
+      class="btn btn--ghost btn--sm"
+      type="button"
+      [disabled]="tasks.isLoading()"
+      (click)="tasks.reload()"
+    >
+      <i class="fas fa-rotate" aria-hidden="true"></i> Refresh
+    </button>
+    <button
+      class="btn btn--sm"
+      type="button"
+      [disabled]="!canCreate()"
+      [attr.title]="canCreate() ? null : 'Create a task category in Settings first.'"
+      (click)="openCreate()"
+    >
+      + New task
+    </button>
+  </div>
+
+  <div class="search-bar" role="search">
+    <i class="fas fa-magnifying-glass search-bar__icon" aria-hidden="true"></i>
+    <input
+      class="search-bar__input"
+      type="search"
+      placeholder="Search by code or title…"
+      aria-label="Search tasks by code or title"
+      [value]="search()"
+      (input)="search.set($any($event.target).value)"
+    />
+    <app-filter-menu
+      label="Status"
+      icon="fas fa-circle-half-stroke"
+      [options]="statusOptions"
+      [selected]="selectedStatuses()"
+      (selectedChange)="selectedStatuses.set($event)"
+    />
+    <app-filter-menu
+      label="Category"
+      icon="fas fa-tags"
+      [options]="categoryOptions()"
+      [selected]="effectiveCategories()"
+      (selectedChange)="selectedCategories.set($event)"
+    />
+    <app-filter-menu
+      label="Responsible"
+      icon="fas fa-user"
+      [options]="responsibleOptions()"
+      [presets]="responsiblePresets()"
+      [selected]="effectiveResponsibles()"
+      (selectedChange)="selectedResponsibles.set($event)"
+    />
+    @if (isFiltered()) {
+      <button class="btn btn--ghost btn--sm" type="button" (click)="resetFilters()">
+        <i class="fas fa-xmark"></i> Reset
+      </button>
+    }
+  </div>
+
+  @if (view() === 'LIST') {
+    <table class="table task-tree">
+      <thead>
+        <tr>
+          <th>Task</th>
+          <th>Status</th>
+          <th>Category</th>
+          <th>Responsibles</th>
+          <th class="task-tree__progress-col">Progress</th>
+          <th class="table__actions"><span class="visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.node.task.id) {
+          @let task = row.node.task;
+          <tr
+            class="task-tree__row"
+            [class.table__row--muted]="row.dimmed"
+            [class.task-tree__row--dragging]="dragCode() === task.code"
+            [class.task-tree__row--drop-before]="
+              dropTarget()?.id === task.id && dropTarget()?.placement === 'BEFORE'
+            "
+            [class.task-tree__row--drop-inside]="
+              dropTarget()?.id === task.id && dropTarget()?.placement === 'INSIDE'
+            "
+            [class.task-tree__row--drop-after]="
+              dropTarget()?.id === task.id && dropTarget()?.placement === 'AFTER'
+            "
+            [attr.draggable]="!isFiltered()"
+            (dragstart)="
+              dragCode.set(task.code); $event.dataTransfer?.setData('text/plain', task.code)
+            "
+            (dragend)="endDrag()"
+            (dragover)="onRowDragOver($event, task)"
+            (dragleave)="dropTarget.set(null)"
+            (drop)="dropOnRow($event, task)"
+          >
+            <td>
+              <span class="task-tree__title" [style.padding-left.rem]="row.node.depth * 1.4">
+                @if (task.childCount > 0) {
+                  <button
+                    class="task-tree__toggle"
+                    type="button"
+                    [attr.aria-expanded]="isFiltered() || !collapsed().has(task.id)"
+                    [attr.aria-label]="collapsed().has(task.id) ? 'Expand' : 'Collapse'"
+                    [disabled]="isFiltered()"
+                    (click)="toggleCollapsed(task.id)"
+                  >
+                    <i
+                      class="fas"
+                      [class.fa-chevron-right]="!isFiltered() && collapsed().has(task.id)"
+                      [class.fa-chevron-down]="isFiltered() || !collapsed().has(task.id)"
+                      aria-hidden="true"
+                    ></i>
+                  </button>
+                } @else {
+                  <span class="task-tree__toggle task-tree__toggle--leaf" aria-hidden="true"></span>
+                }
+                <span class="table__code">{{ task.code }}</span>
+                <a class="table__link" [routerLink]="['tasks', task.code]">{{ task.title }}</a>
+                @if (task.childCount > 0) {
+                  <span class="text-muted task-tree__count" title="Subtasks">{{
+                    task.childCount
+                  }}</span>
+                }
+                @if (task.commentCount > 0) {
+                  <span class="text-muted task-tree__count" title="Comments">
+                    <i class="far fa-comment" aria-hidden="true"></i> {{ task.commentCount }}
+                  </span>
+                }
+              </span>
+            </td>
+            <td>
+              <span class="badge" [class]="statusMeta[task.status].badge">{{
+                statusMeta[task.status].label
+              }}</span>
+            </td>
+            <td>
+              <span class="badge">{{ task.category.name }}</span>
+            </td>
+            <td>
+              <span class="avatar-stack">
+                @for (user of task.responsibles.slice(0, 3); track user.id) {
+                  <img
+                    class="avatar-stack__item"
+                    [src]="user.avatarUrl"
+                    [alt]="user.displayName"
+                    [title]="user.displayName"
+                  />
+                }
+                @if (task.responsibles.length > 3) {
+                  <span class="avatar-stack__more">+{{ task.responsibles.length - 3 }}</span>
+                }
+              </span>
+            </td>
+            <td>
+              <app-time-progress
+                [estimated]="task.estimatedMinutes"
+                [booked]="task.rolledUpBookedMinutes"
+              />
+            </td>
+            <td class="table__actions">
+              <button
+                class="btn btn--ghost btn--sm"
+                type="button"
+                title="Add subtask"
+                (click)="openCreate(task)"
+              >
+                <i class="fas fa-plus" aria-hidden="true"></i>
+              </button>
+              <button
+                class="btn btn--ghost btn--sm"
+                type="button"
+                title="Edit"
+                (click)="openEdit(task)"
+              >
+                <i class="fas fa-pen" aria-hidden="true"></i>
+              </button>
+              <button
+                class="btn btn--ghost btn--sm"
+                type="button"
+                title="Delete"
+                (click)="remove(task)"
+              >
+                <i class="fas fa-trash" aria-hidden="true"></i>
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td class="table__empty" colspan="6">
+              @if (tasks.isLoading()) {
+                Loading tasks…
+              } @else if (isFiltered()) {
+                No task matches these filters.
+              } @else {
+                No task yet. Create the first one with "+ New task".
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    @if (!isFiltered() && rows().length > 1) {
+      <p class="text-muted task-tree__hint">
+        <i class="fas fa-up-down-left-right" aria-hidden="true"></i>
+        Drag a row onto the top / bottom edge of another to reorder, or onto its middle to make it a
+        subtask.
+      </p>
+    }
+  } @else {
+    <div class="task-board">
+      @for (column of columns(); track column.status) {
+        <section
+          class="task-board__column"
+          [class.task-board__column--drop]="dropStatus() === column.status"
+          (dragover)="$event.preventDefault(); dropStatus.set(column.status)"
+          (dragleave)="dropStatus.set(null)"
+          (drop)="dropOnColumn($event, column.status)"
+        >
+          <header class="task-board__head">
+            <span class="badge" [class]="statusMeta[column.status].badge">{{
+              statusMeta[column.status].label
+            }}</span>
+            <span class="text-muted">{{ column.tasks.length }}</span>
+          </header>
+          @for (task of column.tasks; track task.id) {
+            <article
+              class="task-card"
+              draggable="true"
+              [class.task-card--dragging]="dragCode() === task.code"
+              (dragstart)="
+                dragCode.set(task.code); $event.dataTransfer?.setData('text/plain', task.code)
+              "
+              (dragend)="endDrag()"
+            >
+              <div class="task-card__top">
+                <span class="table__code">{{ task.code }}</span>
+                <span class="badge">{{ task.category.name }}</span>
+              </div>
+              @if (parentTitle(task); as parent) {
+                <span class="task-card__parent text-muted">
+                  <i class="fas fa-level-up-alt fa-rotate-90" aria-hidden="true"></i> {{ parent }}
+                </span>
+              }
+              <a class="task-card__title" [routerLink]="['tasks', task.code]">{{ task.title }}</a>
+              <app-time-progress
+                [estimated]="task.estimatedMinutes"
+                [booked]="task.rolledUpBookedMinutes"
+              />
+              <div class="task-card__foot">
+                <span class="avatar-stack">
+                  @for (user of task.responsibles.slice(0, 3); track user.id) {
+                    <img
+                      class="avatar-stack__item"
+                      [src]="user.avatarUrl"
+                      [alt]="user.displayName"
+                      [title]="user.displayName"
+                    />
+                  }
+                  @if (task.responsibles.length > 3) {
+                    <span class="avatar-stack__more">+{{ task.responsibles.length - 3 }}</span>
+                  }
+                </span>
+                @if (task.childCount > 0) {
+                  <span class="text-muted" title="Subtasks"
+                    ><i class="fas fa-sitemap" aria-hidden="true"></i> {{ task.childCount }}</span
+                  >
+                }
+              </div>
+            </article>
+          } @empty {
+            <p class="task-board__empty text-muted">Drop a task here</p>
+          }
+        </section>
+      }
+    </div>
+  }
+</div>

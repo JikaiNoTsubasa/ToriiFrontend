@@ -6,7 +6,14 @@ import { environment } from '../../../environments/environment';
 import { AuthService } from '../auth/auth.service';
 import { skipErrorNotification } from '../http/problem-details';
 import { NotificationService } from '../notifications/notification.service';
-import { InboxList, InboxNotification, notificationAction, notificationTarget, UnreadSummary } from './inbox.models';
+import {
+  InboxList,
+  InboxNotification,
+  notificationAction,
+  notificationSubject,
+  notificationTarget,
+  UnreadSummary,
+} from './inbox.models';
 
 /** Polling period of the unread summary (ms). */
 const POLL_MS = 30_000;
@@ -94,6 +101,14 @@ export class InboxService {
     await this.refresh();
   }
 
+  /** Called when the user views a task: its notifications are read. */
+  async markTaskRead(taskCode: string): Promise<void> {
+    await firstValueFrom(
+      this.http.post<void>(`${this.baseUrl}/tasks/${encodeURIComponent(taskCode)}/read`, null, skipErrorNotification()),
+    );
+    await this.refresh();
+  }
+
   async markAllRead(): Promise<void> {
     await firstValueFrom(this.http.post<void>(`${this.baseUrl}/read-all`, null));
     this._unreadCount.set(0);
@@ -134,8 +149,8 @@ export class InboxService {
     for (const n of fresh.slice(0, MAX_TOASTS)) {
       const title = n.type === 'ACCOUNT_REQUESTED'
         ? `${n.actor.displayName} ${notificationAction(n)}`
-        : `${n.actor.displayName} ${notificationAction(n)} — ${n.ticketNumber}`;
-      this.toasts.info(title, n.preview || n.ticketTitle || undefined, {
+        : `${n.actor.displayName} ${notificationAction(n)} — ${notificationSubject(n)}`;
+      this.toasts.info(title, n.preview || n.ticketTitle || n.taskTitle || undefined, {
         label: n.type === 'ACCOUNT_REQUESTED' ? 'Review' : 'Open',
         ...notificationTarget(n),
       });

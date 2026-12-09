@@ -8,10 +8,12 @@ import { ProjectService } from '../../../core/services/project.service';
 import { Topbar } from '../../../layout/topbar/topbar';
 import { SidePanelService } from '../../../shared/side-panel/side-panel.service';
 import { ProjectFormPanel } from '../project-form-panel/project-form-panel';
+import { ProjectSettings } from '../project-settings/project-settings';
+import { ProjectTasks } from '../tasks/project-tasks';
 
 @Component({
   selector: 'app-project-details',
-  imports: [Topbar, RouterLink, DatePipe],
+  imports: [Topbar, RouterLink, DatePipe, ProjectTasks, ProjectSettings],
   templateUrl: './project-details.html',
 })
 export class ProjectDetails {
@@ -27,6 +29,9 @@ export class ProjectDetails {
   protected readonly project = this.service.project(() => this.code());
   /** Choices of the edit form (categories). */
   private readonly options = this.service.options();
+
+  /** Section shown under the project's details. */
+  protected readonly tab = signal<'TASKS' | 'SETTINGS'>('TASKS');
 
   /** Deletion in progress. */
   protected readonly busy = signal(false);

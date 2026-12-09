@@ -34,7 +34,7 @@
       <div class="notification-panel__empty">
         <i class="fas fa-bell-slash" aria-hidden="true"></i>
         <p>You're all caught up.</p>
-        <p class="text-muted">Replies to your tickets will show up here.</p>
+        <p class="text-muted">Replies to your tickets and news of your tasks will show up here.</p>
       </div>
     } @else {
       <ul class="notification-panel__list">
@@ -59,8 +59,12 @@
                   <span class="notification-item__ticket">
                     <span class="table__code">{{ n.ticketNumber }}</span> {{ n.ticketTitle }}
                   </span>
+                } @else if (n.taskCode) {
+                  <span class="notification-item__ticket">
+                    <span class="table__code">{{ n.taskCode }}</span> {{ n.taskTitle }}
+                  </span>
                 }
-                @if (n.preview) {
+                @if (n.preview && n.type !== 'TASK_ASSIGNED') {
                   <span class="notification-item__preview text-muted">{{ n.preview }}</span>
                 }
                 <span class="notification-item__meta text-muted">

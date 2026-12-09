@@ -1,13 +1,14 @@
 import { UserRef } from './ticket.models';
 
 /** Notification kinds — mirror of the backend `NotificationType` enum. */
-export type InboxNotificationType = 'MESSAGE_POSTED' | 'ACCOUNT_REQUESTED';
+export type InboxNotificationType = 'MESSAGE_POSTED' | 'ACCOUNT_REQUESTED' | 'TASK_ASSIGNED' | 'TASK_COMMENTED';
 
 /**
  * In-app notification — mirror of `NotificationDto`. Unread message notifications are
  * coalesced per channel: `count` messages, `actor` / `preview` / `createdAt` of the latest one.
  * `ACCOUNT_REQUESTED` (administrators only): no ticket fields, `actor` = the requester,
- * `preview` = their email.
+ * `preview` = their email. `TASK_ASSIGNED` / `TASK_COMMENTED`: task fields set, `preview` = the task
+ * title / an excerpt of the latest comment (coalesced per task).
  */
 export interface InboxNotification {
   id: number;
@@ -26,6 +27,9 @@ export interface InboxNotification {
   count: number;
   createdAt: string;
   readAt: string | null;
+  projectCode: string | null;
+  taskCode: string | null;
+  taskTitle: string | null;
 }
 
 /** Where a notification leads (router commands + query params). */
@@ -35,15 +39,32 @@ export interface NotificationTarget {
 }
 
 export function notificationTarget(n: InboxNotification): NotificationTarget {
-  return n.type === 'ACCOUNT_REQUESTED'
-    ? { commands: ['/admin/account-requests'] }
-    : { commands: ['/tickets', n.ticketNumber], queryParams: { channel: n.channelId! } };
+  switch (n.type) {
+    case 'ACCOUNT_REQUESTED':
+      return { commands: ['/admin/account-requests'] };
+    case 'TASK_ASSIGNED':
+    case 'TASK_COMMENTED':
+      return { commands: ['/projects', n.projectCode, 'tasks', n.taskCode] };
+    default:
+      return { commands: ['/tickets', n.ticketNumber], queryParams: { channel: n.channelId! } };
+  }
+}
+
+/** Short reference of the notified item, e.g. `TI000042` or `TA000007`. */
+export function notificationSubject(n: InboxNotification): string | null {
+  return n.taskCode ?? n.ticketNumber;
 }
 
 /** What the actor did, e.g. "replied" (follows the actor's name). */
 export function notificationAction(n: InboxNotification): string {
   if (n.type === 'ACCOUNT_REQUESTED') {
     return 'requested an account';
+  }
+  if (n.type === 'TASK_ASSIGNED') {
+    return 'assigned you a task';
+  }
+  if (n.type === 'TASK_COMMENTED') {
+    return 'commented a task';
   }
   if (n.isInternal) {
     return n.isForward ? 'forwarded a message internally' : 'wrote an internal note';

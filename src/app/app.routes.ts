@@ -65,6 +65,12 @@ export const routes: Routes = [
           import('./features/projects/project-details/project-details').then((m) => m.ProjectDetails),
       },
       {
+        path: 'projects/:code/tasks/:taskCode',
+        canMatch: [projectsGuard],
+        loadComponent: () =>
+          import('./features/projects/tasks/task-details/task-details').then((m) => m.TaskDetails),
+      },
+      {
         // ADMIN-only section; each child = one submenu entry (shell.ts).
         path: 'admin',
         canMatch: [adminGuard],

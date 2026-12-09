@@ -1,0 +1,484 @@
+<app-topbar [heading]="task.value()?.title ?? 'Task'">
+  <a class="btn btn--ghost" [routerLink]="['/projects', code()]"
+    ><i class="fa fa-arrow-left"></i> Project</a
+  >
+  @if (task.value()) {
+    <button class="btn btn--ghost" type="button" [disabled]="busy()" (click)="openCreateSubtask()">
+      <i class="fas fa-plus"></i> Subtask
+    </button>
+    <button class="btn btn--ghost" type="button" [disabled]="busy()" (click)="openEdit()">
+      <i class="fas fa-pen"></i> Edit
+    </button>
+    <button class="btn btn--danger" type="button" [disabled]="busy()" (click)="remove()">
+      <i class="fa fa-trash"></i> Delete
+    </button>
+  }
+</app-topbar>
+
+<div class="page">
+  @if (task.value(); as t) {
+    <nav class="task-breadcrumb text-muted" aria-label="Task path">
+      <a class="link" [routerLink]="['/projects', code()]">{{ code() }}</a>
+      @for (ancestor of t.ancestors; track ancestor.code) {
+        <i class="fas fa-chevron-right" aria-hidden="true"></i>
+        <a class="link" [routerLink]="['/projects', code(), 'tasks', ancestor.code]">{{
+          ancestor.title
+        }}</a>
+      }
+      <i class="fas fa-chevron-right" aria-hidden="true"></i>
+      <span>{{ t.code }}</span>
+    </nav>
+
+    <div class="panel detail">
+      <dl class="detail__meta">
+        <div class="detail__meta-item">
+          <dt class="text-muted">Code</dt>
+          <dd>
+            <span class="table__code">{{ t.code }}</span>
+            <button
+              class="btn btn--ghost btn--sm"
+              type="button"
+              title="Copy code"
+              (click)="copyCode(t.code)"
+            >
+              <i class="fas fa-copy"></i>
+            </button>
+          </dd>
+        </div>
+        <div class="detail__meta-item">
+          <dt class="text-muted">Status</dt>
+          <dd>
+            <span class="badge" [class]="statusMeta[t.status].badge">{{
+              statusMeta[t.status].label
+            }}</span>
+          </dd>
+        </div>
+        <div class="detail__meta-item">
+          <dt class="text-muted">Category</dt>
+          <dd>
+            <span class="badge">{{ t.category.name }}</span>
+          </dd>
+        </div>
+        <div class="detail__meta-item">
+          <dt class="text-muted">Responsibles</dt>
+          <dd class="badge-list">
+            @for (user of t.responsibles; track user.id) {
+              <span class="user-chip">
+                <img class="user-chip__avatar" [src]="user.avatarUrl" alt="" />
+                {{ user.displayName }}
+              </span>
+            } @empty {
+              <span class="text-muted">Unassigned</span>
+            }
+          </dd>
+        </div>
+        <div class="detail__meta-item">
+          <dt class="text-muted">Estimate</dt>
+          <dd>
+            {{ t.estimatedMinutes !== null ? durationOf(t.estimatedMinutes) : '—' }}
+            @if (t.remainingBudgetMinutes !== null && t.childCount > 0) {
+              <small class="text-muted"
+                >({{ durationOf(t.remainingBudgetMinutes) }} not given to subtasks)</small
+              >
+            }
+          </dd>
+        </div>
+        <div class="detail__meta-item task-detail__progress">
+          <dt class="text-muted">Progress</dt>
+          <dd>
+            <app-time-progress
+              [estimated]="t.estimatedMinutes"
+              [booked]="t.rolledUpBookedMinutes"
+            />
+            @if (t.childCount > 0) {
+              <small class="text-muted"
+                >{{ durationOf(t.bookedMinutes) }} on this task, the rest on its subtasks</small
+              >
+            }
+          </dd>
+        </div>
+        <div class="detail__meta-item">
+          <dt class="text-muted">Created</dt>
+          <dd>{{ t.createdAt | date: 'MMM d, y, HH:mm' }} by {{ t.createdBy.displayName }}</dd>
+        </div>
+        <div class="detail__meta-item">
+          <dt class="text-muted">Updated</dt>
+          <dd>{{ t.updatedAt ? (t.updatedAt | date: 'MMM d, y, HH:mm') : '—' }}</dd>
+        </div>
+      </dl>
+    </div>
+
+    <div class="panel">
+      <h2 class="panel__title">Description</h2>
+      @if (t.description) {
+        <div class="rich-content" [innerHTML]="t.description"></div>
+      } @else {
+        <p class="text-muted">No description.</p>
+      }
+    </div>
+
+    <div class="panel">
+      <div class="panel__head">
+        <h2 class="panel__title">
+          Subtasks <span class="tabs__count">{{ subtasks().length }}</span>
+        </h2>
+        <button class="btn btn--ghost btn--sm" type="button" (click)="openCreateSubtask()">
+          + Add subtask
+        </button>
+      </div>
+      @if (subtasks().length) {
+        <table class="table">
+          <tbody>
+            @for (sub of subtasks(); track sub.id) {
+              <tr>
+                <td>
+                  <span class="table__code">{{ sub.code }}</span>
+                  <a class="table__link" [routerLink]="['/projects', code(), 'tasks', sub.code]">{{
+                    sub.title
+                  }}</a>
+                  @if (sub.childCount > 0) {
+                    <span class="text-muted task-tree__count" title="Subtasks">{{
+                      sub.childCount
+                    }}</span>
+                  }
+                </td>
+                <td>
+                  <span class="badge" [class]="statusMeta[sub.status].badge">{{
+                    statusMeta[sub.status].label
+                  }}</span>
+                </td>
+                <td class="task-tree__progress-col">
+                  <app-time-progress
+                    [estimated]="sub.estimatedMinutes"
+                    [booked]="sub.rolledUpBookedMinutes"
+                  />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <p class="text-muted">No subtask.</p>
+      }
+    </div>
+
+    <div class="panel">
+      <nav class="tabs" aria-label="Task sections">
+        <button
+          class="tabs__tab"
+          type="button"
+          [class.tabs__tab--active]="tab() === 'DISCUSSION'"
+          (click)="tab.set('DISCUSSION')"
+        >
+          Discussion <span class="tabs__count">{{ t.commentCount }}</span>
+        </button>
+        <button
+          class="tabs__tab"
+          type="button"
+          [class.tabs__tab--active]="tab() === 'TIME'"
+          (click)="tab.set('TIME')"
+        >
+          Time <span class="tabs__count">{{ durationOf(t.bookedMinutes) }}</span>
+        </button>
+        <button
+          class="tabs__tab"
+          type="button"
+          [class.tabs__tab--active]="tab() === 'FILES'"
+          (click)="tab.set('FILES')"
+        >
+          Files <span class="tabs__count">{{ files.value().length }}</span>
+        </button>
+        <button
+          class="tabs__tab"
+          type="button"
+          [class.tabs__tab--active]="tab() === 'HISTORY'"
+          (click)="tab.set('HISTORY')"
+        >
+          History
+        </button>
+      </nav>
+
+      <div class="task-tab">
+        @switch (tab()) {
+          @case ('DISCUSSION') {
+            <div class="thread__messages">
+              @for (comment of comments.value(); track comment.id) {
+                <article class="message" [class.message--mine]="comment.isMine">
+                  <img class="message__avatar" [src]="comment.author.avatarUrl" alt="" />
+                  <div class="message__bubble">
+                    <div class="message__meta">
+                      <strong>{{ comment.author.displayName }}</strong>
+                      <time
+                        class="text-muted"
+                        [attr.datetime]="comment.createdAt"
+                        [attr.title]="comment.createdAt | date: 'MMM d, y, HH:mm'"
+                      >
+                        {{ timeAgo(comment.createdAt) }}
+                      </time>
+                      @if (comment.editedAt) {
+                        <span
+                          class="text-muted"
+                          [attr.title]="comment.editedAt | date: 'MMM d, y, HH:mm'"
+                          >· edited</span
+                        >
+                      }
+                      @if (
+                        comment.isMine && !comment.isDeleted && editingCommentId() !== comment.id
+                      ) {
+                        <button
+                          class="message__action"
+                          type="button"
+                          title="Edit"
+                          (click)="startEdit(comment)"
+                        >
+                          <i class="fas fa-pen" aria-hidden="true"></i>
+                        </button>
+                        <button
+                          class="message__action"
+                          type="button"
+                          title="Delete"
+                          (click)="deleteComment(comment)"
+                        >
+                          <i class="fas fa-trash" aria-hidden="true"></i>
+                        </button>
+                      }
+                    </div>
+                    @if (comment.isDeleted) {
+                      <p class="text-muted"><em>Comment deleted</em></p>
+                    } @else if (editingCommentId() === comment.id) {
+                      <app-rich-text-editor minHeight="5rem" [formField]="editForm.content" />
+                      <div class="composer__actions">
+                        <button
+                          class="btn btn--ghost btn--sm"
+                          type="button"
+                          (click)="editingCommentId.set(null)"
+                        >
+                          Cancel
+                        </button>
+                        <button class="btn btn--sm" type="button" (click)="saveEdit(comment)">
+                          Save
+                        </button>
+                      </div>
+                    } @else {
+                      <div
+                        class="message__content rich-content"
+                        [innerHTML]="comment.content"
+                      ></div>
+                    }
+                  </div>
+                </article>
+              } @empty {
+                <p class="text-muted">No comment yet. Start the discussion below.</p>
+              }
+            </div>
+
+            <form class="composer" (submit)="postComment($event)">
+              <app-rich-text-editor
+                placeholder="Write a comment… Type '/' to insert a block."
+                minHeight="6rem"
+                [formField]="commentForm.content"
+              />
+              <div class="composer__actions">
+                <span class="composer__hint text-muted">The task's responsibles are notified.</span>
+                <button class="btn" type="submit" [disabled]="busy()">Comment</button>
+              </div>
+            </form>
+          }
+
+          @case ('TIME') {
+            <div class="task-time__head">
+              <div class="badge-list">
+                @for (total of totalsByUser(); track total.name) {
+                  <span class="user-chip">
+                    <img class="user-chip__avatar" [src]="total.avatarUrl" alt="" />
+                    {{ total.name }} · {{ durationOf(total.minutes) }}
+                  </span>
+                }
+              </div>
+              @if (t.isResponsible) {
+                <button class="btn btn--sm" type="button" (click)="openBooking()">
+                  <i class="fas fa-stopwatch" aria-hidden="true"></i> Book time
+                </button>
+              } @else {
+                <span class="text-muted">Only the task's responsibles can book time.</span>
+              }
+            </div>
+
+            @if (bookingOpen()) {
+              <form class="task-booking" (submit)="saveBooking($event)">
+                <label class="field">
+                  <span>Date</span>
+                  <input type="date" [formField]="bookingForm.workDate" />
+                </label>
+                <label class="field">
+                  <span>Duration</span>
+                  <input
+                    type="text"
+                    placeholder="e.g. 45m, 1h30"
+                    [formField]="bookingForm.duration"
+                  />
+                </label>
+                <label class="field task-booking__comment">
+                  <span>Comment</span>
+                  <input
+                    type="text"
+                    placeholder="What was done (optional)"
+                    [formField]="bookingForm.comment"
+                  />
+                </label>
+                <div class="task-booking__actions">
+                  <button class="btn btn--ghost btn--sm" type="button" (click)="cancelBooking()">
+                    Cancel
+                  </button>
+                  <button
+                    class="btn btn--sm"
+                    type="submit"
+                    [disabled]="busy() || bookingMinutes() === null || bookingError() !== null"
+                  >
+                    {{ editingEntryId() === null ? 'Book' : 'Save' }}
+                  </button>
+                </div>
+                @if (bookingError(); as error) {
+                  <small class="field__error task-booking__message">{{ error }}</small>
+                } @else if (overEstimateWarning(); as warning) {
+                  <p class="alert alert--info task-booking__message">
+                    <i class="fas fa-triangle-exclamation" aria-hidden="true"></i> {{ warning }}
+                  </p>
+                }
+              </form>
+            }
+
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>User</th>
+                  <th class="table__num">Duration</th>
+                  <th>Comment</th>
+                  <th class="table__actions"><span class="visually-hidden">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (entry of entries.value(); track entry.id) {
+                  <tr>
+                    <td>{{ entry.workDate | date: 'MMM d, y' }}</td>
+                    <td>
+                      <span class="user-chip">
+                        <img class="user-chip__avatar" [src]="entry.user.avatarUrl" alt="" />
+                        {{ entry.user.displayName }}
+                      </span>
+                    </td>
+                    <td class="table__num">{{ durationOf(entry.minutes) }}</td>
+                    <td>{{ entry.comment ?? '' }}</td>
+                    <td class="table__actions">
+                      @if (entry.isMine) {
+                        <button
+                          class="btn btn--ghost btn--sm"
+                          type="button"
+                          title="Edit"
+                          (click)="editEntry(entry)"
+                        >
+                          <i class="fas fa-pen" aria-hidden="true"></i>
+                        </button>
+                        <button
+                          class="btn btn--ghost btn--sm"
+                          type="button"
+                          title="Delete"
+                          (click)="deleteEntry(entry)"
+                        >
+                          <i class="fas fa-trash" aria-hidden="true"></i>
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td class="table__empty" colspan="5">No time booked on this task yet.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+
+          @case ('FILES') {
+            <div class="task-time__head">
+              <span class="text-muted">Files are downloaded as attachments.</span>
+              <label class="btn btn--sm" [class.is-disabled]="uploading()">
+                <i class="fas fa-paperclip" aria-hidden="true"></i>
+                {{ uploading() ? 'Uploading…' : 'Upload files' }}
+                <input
+                  class="visually-hidden"
+                  type="file"
+                  multiple
+                  [disabled]="uploading()"
+                  (change)="upload($event)"
+                />
+              </label>
+            </div>
+            <ul class="file-list">
+              @for (file of files.value(); track file.id) {
+                <li class="file-chip">
+                  <i [class]="fileIcon(file.contentType, file.fileName)" aria-hidden="true"></i>
+                  <button
+                    class="file-chip__name link"
+                    type="button"
+                    [title]="'Download ' + file.fileName"
+                    (click)="download(file)"
+                  >
+                    {{ file.fileName }}
+                  </button>
+                  <span class="file-chip__meta text-muted">
+                    {{ fileSize(file.size) }} · {{ file.uploadedBy.displayName }} ·
+                    {{ timeAgo(file.uploadedAt) }}
+                  </span>
+                  @if (file.isMine) {
+                    <button
+                      class="message__action"
+                      type="button"
+                      title="Remove"
+                      (click)="deleteFile(file)"
+                    >
+                      <i class="fas fa-trash" aria-hidden="true"></i>
+                    </button>
+                  }
+                </li>
+              } @empty {
+                <li class="text-muted">No file attached.</li>
+              }
+            </ul>
+          }
+
+          @case ('HISTORY') {
+            <ul class="task-history">
+              @for (activity of activities.value(); track activity.id) {
+                <li class="activity">
+                  <i class="activity__icon" [class]="activityIcon(activity)" aria-hidden="true"></i>
+                  <span class="activity__text"
+                    ><strong>{{ activity.actor.displayName }}</strong>
+                    {{ describe(activity) }}</span
+                  >
+                  <time
+                    class="activity__time text-muted"
+                    [attr.datetime]="activity.createdAt"
+                    [attr.title]="activity.createdAt | date: 'MMM d, y, HH:mm'"
+                  >
+                    {{ timeAgo(activity.createdAt) }}
+                  </time>
+                </li>
+              } @empty {
+                <li class="text-muted">No activity yet.</li>
+              }
+            </ul>
+          }
+        }
+      </div>
+    </div>
+  } @else if (task.isLoading()) {
+    <div class="panel"><p class="text-muted">Loading task…</p></div>
+  } @else {
+    <div class="panel detail__empty">
+      <p>This task could not be found.</p>
+      <a class="btn btn--ghost" [routerLink]="['/projects', code()]">Back to the project</a>
+    </div>
+  }
+</div>
