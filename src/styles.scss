@@ -4175,3 +4175,21 @@ $color-overtime: #d93025; // booked time over the estimate
     background: $color-primary-soft;
   }
 }
+
+/* ----- Ticket → task panel ----- */
+.ticket-task__project {
+  flex: 0 0 auto;
+  padding: 1.5rem 1.5rem 0;
+}
+
+.ticket-task__hint {
+  flex: 0 0 auto;
+  padding: 1rem 1.5rem;
+}
+
+.ticket-task__form {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}

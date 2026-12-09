@@ -1,8 +1,9 @@
 <form class="side-panel__form" novalidate (submit)="export($event)">
   <div class="side-panel__body">
     <p class="text-muted">
-      Every time entry booked on the project's tasks between these days (both included), with totals
-      per user and per task.
+      One line per top-level task and per day with time booked between these days (both
+      included), subtasks included: the time really spent that day and the task's estimate, in
+      hours and in days (1 day = 7 h).
     </p>
 
     <div class="time-export__presets" role="group" aria-label="Period shortcuts">

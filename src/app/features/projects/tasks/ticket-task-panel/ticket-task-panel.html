@@ -1,0 +1,33 @@
+<div class="ticket-task__project">
+  <label class="field">
+    <span>Project</span>
+    <select [value]="projectCode()" (change)="projectCode.set($any($event.target).value)">
+      @if (projects().length > 1) {
+        <option value="">Select a project…</option>
+      }
+      @for (project of projects(); track project.code) {
+        <option [value]="project.code">{{ project.name }} — {{ project.customerName }}</option>
+      }
+    </select>
+  </label>
+</div>
+
+@if (!projectCode()) {
+  <p class="ticket-task__hint text-muted">Pick the project the task belongs to.</p>
+} @else if (categories.isLoading() || members.isLoading() || folders.isLoading()) {
+  <p class="ticket-task__hint text-muted">Loading…</p>
+} @else if (!categories.value().length) {
+  <p class="ticket-task__hint text-muted">
+    This project has no task category yet: add one in its Settings.
+  </p>
+} @else {
+  <app-task-form-panel
+    class="ticket-task__form"
+    [projectCode]="projectCode()"
+    [categories]="categories.value()"
+    [members]="members.value()"
+    [folders]="folders.value()"
+    [ticketNumber]="ticketNumber()"
+    [initialTitle]="ticketTitle()"
+  />
+}

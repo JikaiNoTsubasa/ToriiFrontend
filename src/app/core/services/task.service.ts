@@ -13,6 +13,7 @@ import {
   TaskListItem,
   TaskProgress,
   TaskStatus,
+  TicketTaskLink,
   TimeBookingResult,
   TimeEntry,
   TimeEntryRequest,
@@ -58,6 +59,16 @@ export class TaskService {
       const project = projectCode();
       const task = taskCode();
       return project && task ? this.taskUrl(project, task) : undefined;
+    });
+  }
+
+  /** Task side of a ticket; reloads when `ticketNumber()` changes. */
+  ticketTask(ticketNumber: () => string | undefined): HttpResourceRef<TicketTaskLink | undefined> {
+    return httpResource<TicketTaskLink>(() => {
+      const number = ticketNumber();
+      return number
+        ? `${environment.apiUrl}/tickets/${encodeURIComponent(number)}/task`
+        : undefined;
     });
   }
 

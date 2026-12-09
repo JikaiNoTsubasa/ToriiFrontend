@@ -1,5 +1,14 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, effect, inject, input, linkedSignal, untracked, viewChildren } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  untracked,
+  viewChildren,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ClipboardService } from '../../../core/clipboard/clipboard.service';
 import { NotificationService } from '../../../core/notifications/notification.service';
@@ -15,10 +24,20 @@ import {
 import { InboxService } from '../../../core/services/inbox.service';
 import { TicketService } from '../../../core/services/ticket.service';
 import { TICKET_STATUS_META } from '../../../core/services/ticket-status';
+import {
+  TASK_STATUS_META,
+  TaskDetails,
+  TicketTaskProject,
+} from '../../../core/services/task.models';
+import { TaskService } from '../../../core/services/task.service';
 import { Topbar } from '../../../layout/topbar/topbar';
+import { TicketTaskPanel } from '../../projects/tasks/ticket-task-panel/ticket-task-panel';
 import { htmlToText } from '../../../shared/rich-text-editor/html-text';
 import { SidePanelService } from '../../../shared/side-panel/side-panel.service';
-import { TICKET_PRIORITY_META, TICKET_TYPE_META } from '../../../core/services/ticket-classification';
+import {
+  TICKET_PRIORITY_META,
+  TICKET_TYPE_META,
+} from '../../../core/services/ticket-classification';
 import { TicketClassificationPanel } from '../ticket-classification-panel/ticket-classification-panel';
 import { TicketStatusPanel } from '../ticket-status-panel/ticket-status-panel';
 import { buildFeed, ChannelThread, sideNames } from './channel-thread/channel-thread';
@@ -62,10 +81,15 @@ export class TicketDetails {
   protected readonly priorityMeta = TICKET_PRIORITY_META;
 
   protected readonly ticket = this.service.ticket(() => this.number());
+  /** Task linked to the ticket, or the projects where one can be created. */
+  protected readonly taskLink = inject(TaskService).ticketTask(() => this.number());
+  protected readonly taskStatusMeta = TASK_STATUS_META;
   protected readonly sendOptions = this.service.sendOptions();
 
   /** Exchange channels with other customers. */
-  protected readonly exchanges = computed(() => (this.ticket.value()?.channels ?? []).filter((ch) => !ch.isInternal));
+  protected readonly exchanges = computed(() =>
+    (this.ticket.value()?.channels ?? []).filter((ch) => !ch.isInternal),
+  );
 
   /** One internal thread per own customer: the saved one, or a draft until its first message. */
   protected readonly internalThreads = computed(() => {
@@ -75,7 +99,9 @@ export class TicketDetails {
     }
     const saved = ticket.channels.filter((ch) => ch.isInternal);
     return ticket.ownCustomers.map(
-      (customer) => saved.find((ch) => ch.participants[0]?.customerId === customer.id) ?? draftInternalThread(customer),
+      (customer) =>
+        saved.find((ch) => ch.participants[0]?.customerId === customer.id) ??
+        draftInternalThread(customer),
     );
   });
 
@@ -85,7 +111,9 @@ export class TicketDetails {
   protected readonly canOpenChannel = computed(() => this.sendOptions.value().length > 0);
 
   /** Customers of the user taking part in the ticket. */
-  protected readonly ownCustomers = computed(() => (this.ticket.value()?.ownCustomers ?? []).map((c) => c.name).join(', '));
+  protected readonly ownCustomers = computed(() =>
+    (this.ticket.value()?.ownCustomers ?? []).map((c) => c.name).join(', '),
+  );
 
   /**
    * Selected thread: from the URL when valid (a draft internal thread `-customerId` maps to the
@@ -96,7 +124,9 @@ export class TicketDetails {
     const channels = this.channels();
     const match =
       channels.find((ch) => ch.id === requested) ??
-      (requested < 0 ? channels.find((ch) => ch.isInternal && ch.participants[0]?.customerId === -requested) : undefined);
+      (requested < 0
+        ? channels.find((ch) => ch.isInternal && ch.participants[0]?.customerId === -requested)
+        : undefined);
     return match?.id ?? this.exchanges()[0]?.id ?? channels[0]?.id ?? null;
   });
 
@@ -131,11 +161,17 @@ export class TicketDetails {
 
   protected select(channel: TicketChannelDetail): void {
     this.selectedId.set(channel.id);
-    this.router.navigate([], { queryParams: { channel: channel.id }, queryParamsHandling: 'merge', replaceUrl: true });
+    this.router.navigate([], {
+      queryParams: { channel: channel.id },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   protected counterpart(channel: TicketChannelDetail): string {
-    return channel.isInternal ? `${sideNames(channel, true)} (internal)` : sideNames(channel, false) || sideNames(channel, true);
+    return channel.isInternal
+      ? `${sideNames(channel, true)} (internal)`
+      : sideNames(channel, false) || sideNames(channel, true);
   }
 
   /** Preview of the latest feed entry (message or activity) for the channel list. */
@@ -149,7 +185,9 @@ export class TicketDetails {
     }
     const message = last.message;
     const comment = htmlToText(message.content);
-    const text = message.forwarded ? `↪ ${comment || htmlToText(message.forwarded.content)}` : comment;
+    const text = message.forwarded
+      ? `↪ ${comment || htmlToText(message.forwarded.content)}`
+      : comment;
     const author = message.isMine ? 'You' : message.author.displayName;
     return `${author}: ${text.length > PREVIEW_LENGTH ? text.slice(0, PREVIEW_LENGTH) + '…' : text}`;
   }
@@ -202,7 +240,10 @@ export class TicketDetails {
   }
 
   /** Opens the forward panel for a message or a file; then shows the channel it landed in. */
-  protected forward(channel: TicketChannelDetail, item: { message: TicketMessage } | { file: FileRef }): void {
+  protected forward(
+    channel: TicketChannelDetail,
+    item: { message: TicketMessage } | { file: FileRef },
+  ): void {
     const ticket = this.ticket.value();
     if (!ticket) {
       return;
@@ -233,7 +274,9 @@ export class TicketDetails {
           replaceUrl: true,
         });
         const what = isFile ? 'File' : 'Message';
-        this.notifications.success(result.channelCreated ? `${what} forwarded to a new channel` : `${what} forwarded`);
+        this.notifications.success(
+          result.channelCreated ? `${what} forwarded to a new channel` : `${what} forwarded`,
+        );
       });
   }
 
@@ -265,13 +308,18 @@ export class TicketDetails {
   protected copyNumber(): void {
     const ticket = this.ticket.value();
     if (ticket) {
-      this.clipboard.copy(ticket.number, { successTitle: 'Number copied', successDetail: ticket.number });
+      this.clipboard.copy(ticket.number, {
+        successTitle: 'Number copied',
+        successDetail: ticket.number,
+      });
     }
   }
 
   /** Used by the route's canDeactivate guard: confirms before dropping unsent replies. */
   canLeave(): boolean {
-    return !this.hasDrafts() || confirm('You have an unsent reply. Leave this ticket and discard it?');
+    return (
+      !this.hasDrafts() || confirm('You have an unsent reply. Leave this ticket and discard it?')
+    );
   }
 
   protected onBeforeUnload(event: BeforeUnloadEvent): void {
@@ -282,6 +330,27 @@ export class TicketDetails {
 
   private hasDrafts(): boolean {
     return this.threads().some((thread) => thread.hasDraft());
+  }
+
+  /** Creates the ticket's task in one of the eligible projects, then opens it. */
+  protected createTask(projects: readonly TicketTaskProject[]): void {
+    const ticket = this.ticket.value();
+    if (!ticket) {
+      return;
+    }
+    this.panel
+      .open<TaskDetails>(TicketTaskPanel, {
+        title: 'Create task',
+        subtitle: `${ticket.number} — ${ticket.title}`,
+        width: '40rem',
+        inputs: { projects, ticketNumber: ticket.number, ticketTitle: ticket.title },
+      })
+      .closed.then((saved) => {
+        if (saved) {
+          this.notifications.success('Task created', `${saved.code} — ${saved.title}`);
+          this.taskLink.reload();
+        }
+      });
   }
 }
 

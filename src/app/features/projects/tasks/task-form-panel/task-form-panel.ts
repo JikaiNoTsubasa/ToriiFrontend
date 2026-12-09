@@ -55,6 +55,10 @@ export class TaskFormPanel {
   readonly folders = input<readonly TaskFolder[]>([]);
   /** Folder of a new root task (`null` = no folder); ignored when editing. */
   readonly folderId = input<number | null>(null);
+  /** Ticket a new root task is created for; ignored when editing. */
+  readonly ticketNumber = input<string | null>(null);
+  /** Prefilled title of a new task (e.g. the ticket's title). */
+  readonly initialTitle = input('');
 
   protected readonly statuses = TASK_STATUSES;
   protected readonly statusMeta = TASK_STATUS_META;
@@ -135,7 +139,7 @@ export class TaskFormPanel {
     const categories = this.categories();
     const preferred = categories.find((c) => c.name.toLowerCase() === 'other') ?? categories[0];
     return {
-      title: task?.title ?? '',
+      title: task?.title ?? this.initialTitle(),
       category: task ? String(task.category.id) : preferred ? String(preferred.id) : '',
       status: task?.status ?? 'TODO',
       estimate: task?.estimatedMinutes != null ? formatDuration(task.estimatedMinutes) : '',
@@ -211,6 +215,7 @@ export class TaskFormPanel {
             : this.service.create(this.projectCode(), {
                 ...request,
                 parentCode: this.parentCode(),
+                ticketNumber: this.ticketNumber(),
               }),
         );
         this.ref.close(saved);

@@ -53,6 +53,16 @@
             }}</span>
           </dd>
         </div>
+        @if (t.ticket; as ticket) {
+          <div class="detail__meta-item">
+            <dt class="text-muted">Ticket</dt>
+            <dd>
+              <a class="link" [routerLink]="['/tickets', ticket.number]">
+                <span class="table__code">{{ ticket.number }}</span> {{ ticket.title }}
+              </a>
+            </dd>
+          </div>
+        }
         <div class="detail__meta-item">
           <dt class="text-muted">Category</dt>
           <dd>

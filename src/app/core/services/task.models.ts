@@ -57,6 +57,38 @@ export interface TaskCategory extends TaskCategoryRef {
   taskCount: number;
 }
 
+/** Mirror of `TaskTicketDto`. */
+export interface TaskTicket {
+  number: string;
+  title: string;
+}
+
+/** Mirror of `TicketLinkedTaskDto`: the task of a ticket, as shown on the ticket. */
+export interface TicketLinkedTask {
+  projectCode: string;
+  projectName: string;
+  code: string;
+  title: string;
+  status: TaskStatus;
+}
+
+/** Mirror of `TicketTaskProjectDto`: a project where a task can be created for a ticket. */
+export interface TicketTaskProject {
+  code: string;
+  name: string;
+  customerName: string;
+}
+
+/**
+ * Mirror of `TicketTaskLinkDto`: `task` when the user sees it; `hasTask` even when they do not
+ * (no other task can be created); `projects` = where one can be created.
+ */
+export interface TicketTaskLink {
+  task: TicketLinkedTask | null;
+  hasTask: boolean;
+  projects: TicketTaskProject[];
+}
+
 /** Mirror of `TaskRefDto`. */
 export interface TaskRef {
   code: string;
@@ -95,6 +127,8 @@ export interface TaskDetails extends TaskListItem {
   parent: TaskRef | null;
   /** Root task first, down to the parent. */
   ancestors: TaskRef[];
+  /** Ticket the task was created for, when the user sees it. */
+  ticket: TaskTicket | null;
   createdBy: UserRef;
   createdAt: string;
   /** The signed-in user may book time. */
@@ -111,6 +145,8 @@ export interface CreateTaskRequest {
   status: TaskStatus;
   /** Folder of a root task (ignored for a subtask). Always send it on update: `null` = no folder. */
   folderId: number | null;
+  /** Ticket a new root task is created for (one task per ticket). */
+  ticketNumber?: string | null;
 }
 
 export type UpdateTaskRequest = Omit<CreateTaskRequest, 'parentCode'>;

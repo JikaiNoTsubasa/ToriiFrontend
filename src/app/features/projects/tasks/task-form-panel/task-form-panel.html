@@ -15,6 +15,13 @@
       }
     </label>
 
+    @if (!isEdit() && ticketNumber()) {
+      <p class="text-muted">
+        <i class="fas fa-ticket" aria-hidden="true"></i> Linked to ticket
+        <span class="table__code">{{ ticketNumber() }}</span>
+      </p>
+    }
+
     @if (isRoot() && folderChoices().length) {
       <label class="field">
         <span>Folder</span>
