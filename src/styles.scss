@@ -3751,7 +3751,7 @@ $chart-hue: #0b62c4; // single-series charts (activity, statuses)
    Project tasks (tree list, board, details, time progress)
    ========================================================================= */
 
-$color-booked: #0b62c4; // booked time within the estimate
+$color-booked: #101010; // #0b62c4; // booked time within the estimate
 $color-overtime: #d93025; // booked time over the estimate
 
 .project-tabs {

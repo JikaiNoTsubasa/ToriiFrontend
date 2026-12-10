@@ -2,6 +2,7 @@ import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ClipboardService } from '../../core/clipboard/clipboard.service';
+import { InboxService } from '../../core/services/inbox.service';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { TicketChannel, TicketListItem, UserRef } from '../../core/services/ticket.models';
 import { PagedResult } from '../../core/http/paged-result';
@@ -74,6 +75,7 @@ export class Tickets {
   private readonly panel = inject(SidePanelService);
   private readonly notifications = inject(NotificationService);
   private readonly service = inject(TicketService);
+  private readonly inbox = inject(InboxService);
   private readonly router = inject(Router);
 
   protected readonly statusMeta = TICKET_STATUS_META;
@@ -190,6 +192,13 @@ export class Tickets {
         queryParamsHandling: 'merge',
         replaceUrl: true,
       });
+    });
+
+    // Live: a new ticket (or reply) refreshes the list.
+    effect(() => {
+      if (this.inbox.arrivals().some((n) => n.type === 'MESSAGE_POSTED')) {
+        untracked(() => this.tickets.reload());
+      }
     });
 
     // A page past the end (e.g. after tickets were closed elsewhere) falls back to the last one.

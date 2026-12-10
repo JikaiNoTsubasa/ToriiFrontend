@@ -24,6 +24,8 @@ export interface InboxNotification {
   isForward: boolean;
   /** Posted in the internal thread of the user's customer (no counterpart). */
   isInternal: boolean;
+  /** The latest message is the first of its channel: a ticket newly sent to the user's customer. */
+  isNewTicket: boolean;
   count: number;
   createdAt: string;
   readAt: string | null;
@@ -65,6 +67,9 @@ export function notificationAction(n: InboxNotification): string {
   }
   if (n.type === 'TASK_COMMENTED') {
     return 'commented a task';
+  }
+  if (n.isNewTicket && !n.isForward && !n.isInternal) {
+    return 'sent you a new ticket';
   }
   if (n.isInternal) {
     return n.isForward ? 'forwarded a message internally' : 'wrote an internal note';
