@@ -46,7 +46,11 @@ export const routes: Routes = [
         path: 'platform',
         canMatch: [superAdminGuard],
         children: [
-          { path: '', pathMatch: 'full', redirectTo: 'users' },
+          { path: '', pathMatch: 'full', redirectTo: 'tenants' },
+          {
+            path: 'tenants',
+            loadComponent: () => import('./features/platform/tenants').then((m) => m.PlatformTenants),
+          },
           {
             path: 'users',
             loadComponent: () => import('./features/admin/users/users').then((m) => m.AdminUsers),
@@ -55,6 +59,15 @@ export const routes: Routes = [
             path: 'account-requests',
             loadComponent: () =>
               import('./features/admin/account-requests/account-requests').then((m) => m.AdminAccountRequests),
+          },
+          {
+            // Same screen as the tenant edges, in platform mode (cross-tenant edges).
+            path: 'edges',
+            loadComponent: () => import('./features/platform/platform-edges').then((m) => m.PlatformEdges),
+          },
+          {
+            path: 'audit-log',
+            loadComponent: () => import('./features/platform/audit-log').then((m) => m.PlatformAuditLog),
           },
         ],
       },

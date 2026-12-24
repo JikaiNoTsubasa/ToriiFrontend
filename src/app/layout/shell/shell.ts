@@ -29,6 +29,7 @@ const PLATFORM_NAV: NavItem = {
   icon: 'fa fa-server',
   path: '/platform',
   children: [
+    { label: 'Organizations', icon: 'fa fa-building', path: '/platform/tenants' },
     { label: 'Users', icon: 'fa fa-users', path: '/platform/users' },
     {
       label: 'Account requests',
@@ -36,6 +37,8 @@ const PLATFORM_NAV: NavItem = {
       path: '/platform/account-requests',
       showsAccountRequests: true,
     },
+    { label: 'Cross-org edges', icon: 'fa fa-diagram-project', path: '/platform/edges' },
+    { label: 'Audit log', icon: 'fa fa-clipboard-list', path: '/platform/audit-log' },
   ],
 };
 

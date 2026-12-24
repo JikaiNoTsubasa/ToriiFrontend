@@ -4222,3 +4222,31 @@ $color-overtime: #d93025; // booked time over the estimate
   max-width: 24rem;
   margin-bottom: 1rem;
 }
+
+// --- Platform audit log ---
+.audit-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+
+  .field {
+    min-width: 9rem;
+  }
+}
+
+.audit-filters__search {
+  flex: 1;
+  min-width: 14rem;
+}
+
+.audit-changes {
+  max-height: 28rem;
+  overflow: auto;
+  padding: 0.75rem;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.04);
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
