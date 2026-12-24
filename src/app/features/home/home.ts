@@ -13,7 +13,7 @@ import {
   TICKET_TYPE_META,
   TicketPriority,
 } from '../../core/services/ticket-classification';
-import { TicketListItem } from '../../core/services/ticket.models';
+import { TicketListItem, counterpartLabels } from '../../core/services/ticket.models';
 import { TicketService } from '../../core/services/ticket.service';
 import { DONE_TICKET_STATUSES, TICKET_STATUS_META } from '../../core/services/ticket-status';
 import { timeAgo } from '../../shared/time-ago/time-ago';
@@ -131,9 +131,7 @@ export class Home {
   }
 
   protected counterpart(ticket: TicketListItem): string {
-    const participants = ticket.channels.flatMap((ch) => ch.participants);
-    const others = participants.filter((p) => !p.isOwn);
-    return [...new Set((others.length ? others : participants).map((p) => p.customerName))].sort().join(', ');
+    return counterpartLabels(ticket.channels.flatMap((ch) => ch.participants)).sort().join(', ');
   }
 
   protected async markAllRead(): Promise<void> {

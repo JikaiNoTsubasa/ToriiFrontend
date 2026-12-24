@@ -1,13 +1,16 @@
+import { PartyKind, PartyRef } from '../tenancy/tenant.models';
 import { TicketPriority, TicketType } from './ticket-classification';
 import { TicketStatus } from './ticket-status';
 
 /**
- * Ticket listed for the signed-in user — mirror of the backend
- * `TicketListItemDto` (Torii.Api.Dtos). `number` uses the `TI000001` format.
+ * Ticket listed for the signed-in user in the current tenant — mirror of the backend
+ * `TicketListItemDto` (Torii.Api.Dtos). `number` is the tenant's own number (`T26000001`),
+ * `reference` the platform-wide one shared by every tenant involved (`TK26-XXXX-XXXX`).
  * Only the channels the user takes part in are returned.
  */
 export interface TicketListItem {
   number: string;
+  reference: string;
   title: string;
   /** Ticket-level, shared by all its channels. */
   type: TicketType;
@@ -25,7 +28,7 @@ export interface UserRef {
   avatarUrl: string;
 }
 
-/** (Bidirectional) channel of a ticket between customers, with its own status. */
+/** (Bidirectional) channel of a ticket between parties (possibly of other tenants), with its own status. */
 export interface TicketChannel {
   id: number;
   status: TicketStatus;
@@ -34,21 +37,50 @@ export interface TicketChannel {
   participants: ChannelParticipant[];
 }
 
+/** Party (team or customer, of any tenant) of a channel — mirror of `ChannelParticipantDto`. */
 export interface ChannelParticipant {
-  customerId: number;
-  customerName: string;
-  /** The signed-in user is a member of this customer. */
+  partyId: number;
+  partyName: string;
+  kind: PartyKind;
+  tenantId: number;
+  tenantName: string;
+  /** One of the signed-in user's parties in the current tenant. */
   isOwn: boolean;
+}
+
+/** "Party · Tenant" for a party of another tenant, the party name otherwise. */
+export function partyLabel(party: { name: string; tenantId: number; tenantName: string }, currentTenantId: number | null): string {
+  return party.tenantId === currentTenantId ? party.name : `${party.name} · ${party.tenantName}`;
+}
+
+/** {@link partyLabel} of a channel participant. */
+export function participantLabel(p: ChannelParticipant, currentTenantId: number | null): string {
+  return partyLabel({ name: p.partyName, tenantId: p.tenantId, tenantName: p.tenantName }, currentTenantId);
+}
+
+/**
+ * Labels of the other side of channels: the parties that are not the user's own (all of them when
+ * the user belongs to every participant), "Party · Tenant" for those of another organization.
+ */
+export function counterpartLabels(participants: readonly ChannelParticipant[]): string[] {
+  const home = participants.find((p) => p.isOwn)?.tenantId ?? null;
+  const others = participants.filter((p) => !p.isOwn);
+  return [...new Set((others.length ? others : participants).map((p) => participantLabel(p, home)))];
 }
 
 /**
  * Ticket details as seen by the signed-in user — mirror of `TicketDetailDto`. `channels`
- * lists the internal threads first; `ownCustomers` are the user's customers taking part in the
- * ticket, each of which can have an internal thread (created by its first message).
+ * lists the internal threads first; `ownParties` are the user's parties of the tenant taking part
+ * in the ticket, each of which can have an internal thread (created by its first message).
  */
 export interface TicketDetail extends TicketListItem {
   channels: TicketChannelDetail[];
-  ownCustomers: CustomerRef[];
+  ownParties: PartyRef[];
+}
+
+/** Tenant number of a ticket found by its reference — mirror of `TicketByReferenceDto`. */
+export interface TicketByReference {
+  number: string;
 }
 
 /**
@@ -66,15 +98,17 @@ export interface TicketChannelDetail extends TicketChannel {
 
 /**
  * Internal thread not created yet (no message so far): shown with a negative id
- * (`-customerId`) until its first message creates it.
+ * (`-partyId`) until its first message creates it.
  */
-export function draftInternalThread(customer: CustomerRef): TicketChannelDetail {
+export function draftInternalThread(party: PartyRef): TicketChannelDetail {
   return {
-    id: -customer.id,
+    id: -party.id,
     isInternal: true,
     status: 'NEW',
     statusChangedAt: null,
-    participants: [{ customerId: customer.id, customerName: customer.name, isOwn: true }],
+    participants: [
+      { partyId: party.id, partyName: party.name, kind: party.kind, tenantId: party.tenantId, tenantName: party.tenantName, isOwn: true },
+    ],
     messages: [],
     activities: [],
     files: [],
@@ -136,8 +170,8 @@ export interface TicketActivity {
 /** File forward destination — mirror of `ForwardFileRequest`. */
 export interface ForwardFileRequest {
   targetChannelId: number | null;
-  sourceCustomerId: number | null;
-  targetCustomerId: number | null;
+  sourcePartyId: number | null;
+  targetPartyId: number | null;
 }
 
 /** Mirror of `ForwardFileResultDto`. */
@@ -151,11 +185,11 @@ export interface TicketMessage {
   id: number;
   channelId: number;
   author: UserRef;
-  /** The author's customer in this channel. */
-  authorCustomerName: string | null;
+  /** The author's party in this channel. */
+  authorPartyName: string | null;
   /** Written by the signed-in user. */
   isMine: boolean;
-  /** Written by someone of the user's own customer(s). */
+  /** Written by someone of the user's own party(ies). */
   isOwnSide: boolean;
   /**
    * HTML from the rich text editor (rendered through Angular's sanitizer). For a forward,
@@ -171,19 +205,19 @@ export interface TicketMessage {
 export interface ForwardedMessage {
   id: number;
   author: UserRef;
-  authorCustomerName: string | null;
+  authorPartyName: string | null;
   content: string;
   createdAt: string;
 }
 
 /**
  * Forward destination — mirror of `ForwardMessageRequest`: either an existing channel
- * (`targetChannelId`) or a source/target customer pair (channel reused or created).
+ * (`targetChannelId`) or a source/target party pair (channel reused or created).
  */
 export interface ForwardMessageRequest {
   targetChannelId: number | null;
-  sourceCustomerId: number | null;
-  targetCustomerId: number | null;
+  sourcePartyId: number | null;
+  targetPartyId: number | null;
   comment: string | null;
 }
 
@@ -196,8 +230,8 @@ export interface ForwardResult {
 
 /** New channel on an existing ticket — mirror of `OpenChannelRequest`. */
 export interface OpenChannelRequest {
-  sourceCustomerId: number;
-  targetCustomerId: number;
+  sourcePartyId: number;
+  targetPartyId: number;
   content: string;
 }
 
@@ -208,19 +242,18 @@ export interface CustomerRef {
 }
 
 /**
- * Customer of the signed-in user that may send tickets, with its allowed targets
- * (active ticket edges) — mirror of `TicketSendOptionDto`.
+ * Party of the signed-in user in the tenant that may send tickets, with its allowed targets
+ * (active ticket edges, possibly parties of other tenants) — mirror of `TicketSendOptionDto`.
  */
 export interface TicketSendOption {
-  customerId: number;
-  customerName: string;
-  targets: CustomerRef[];
+  party: PartyRef;
+  targets: PartyRef[];
 }
 
 /** Ticket creation — mirror of `CreateTicketRequest`; `content` (HTML) is the first message. */
 export interface CreateTicketRequest {
-  sourceCustomerId: number;
-  targetCustomerId: number;
+  sourcePartyId: number;
+  targetPartyId: number;
   title: string;
   content: string;
   type: TicketType;

@@ -1,5 +1,5 @@
 <app-topbar heading="New ticket">
-  <a class="btn btn--ghost" routerLink="/tickets"><i class="fa fa-arrow-left"></i> Tickets</a>
+  <a class="btn btn--ghost" [routerLink]="tenants.link('tickets')"><i class="fa fa-arrow-left"></i> Tickets</a>
 </app-topbar>
 
 <div class="page">
@@ -7,9 +7,9 @@
     <div class="panel"><p class="text-muted">Loading…</p></div>
   } @else if (!options.value().length) {
     <div class="panel detail__empty">
-      <p>None of your customers is allowed to send tickets yet.</p>
-      <p class="text-muted">An administrator must configure a ticket edge from one of your customers.</p>
-      <a class="btn btn--ghost" routerLink="/tickets">Back to tickets</a>
+      <p>None of your teams or customers is allowed to send tickets yet.</p>
+      <p class="text-muted">An administrator of the organization must configure a ticket edge from one of them.</p>
+      <a class="btn btn--ghost" [routerLink]="tenants.link('tickets')">Back to tickets</a>
     </div>
   } @else {
     <form class="compose" novalidate (submit)="send($event)">
@@ -49,9 +49,9 @@
           <label class="field">
             <span>From</span>
             <select [formField]="form.source">
-              <option value="">Select your customer…</option>
-              @for (option of options.value(); track option.customerId) {
-                <option [value]="option.customerId">{{ option.customerName }}</option>
+              <option value="">Select your team or customer…</option>
+              @for (option of options.value(); track option.party.id) {
+                <option [value]="option.party.id">{{ option.party.name }}</option>
               }
             </select>
             @if (form.source().touched() && form.source().errors().length) {
@@ -62,7 +62,7 @@
           <dl class="detail__meta">
             <div class="detail__meta-item">
               <dt class="text-muted">From</dt>
-              <dd>{{ options.value()[0].customerName }}</dd>
+              <dd>{{ options.value()[0].party.name }}</dd>
             </div>
           </dl>
         }
@@ -72,7 +72,7 @@
           <select [formField]="form.target">
             <option value="">Select the recipient…</option>
             @for (target of targets(); track target.id) {
-              <option [value]="target.id">{{ target.name }}</option>
+              <option [value]="target.id">{{ label(target) }}</option>
             }
           </select>
           @if (form.target().touched() && form.target().errors().length) {
@@ -90,11 +90,11 @@
         <app-priority-picker [value]="model().priority" (valueChange)="setPriority($event)" />
 
         <p class="text-muted panel__hint">
-          The ticket and its first message are shared with every member of both customers.
+          The ticket and its first message are shared with every member of both parties (a recipient of another organization sees it in its own ticket list, under its own number).
         </p>
 
         <div class="compose__actions">
-          <a class="btn btn--ghost" routerLink="/tickets">Cancel</a>
+          <a class="btn btn--ghost" [routerLink]="tenants.link('tickets')">Cancel</a>
           <button class="btn" type="submit" [disabled]="saving()">
             <i class="fas fa-paper-plane"></i> {{ saving() ? 'Sending…' : 'Send ticket' }}
           </button>

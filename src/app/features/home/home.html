@@ -40,9 +40,9 @@
       </div>
     </div>
     <div class="dashboard__actions">
-      <a class="btn btn--ghost" routerLink="/tickets"><i class="fas fa-list"></i> All tickets</a>
+      <a class="btn btn--ghost" [routerLink]="tenants.link('tickets')"><i class="fas fa-list"></i> All tickets</a>
       @if (canCreate()) {
-        <a class="btn" routerLink="/tickets/new"><i class="fas fa-plus"></i> New ticket</a>
+        <a class="btn" [routerLink]="tenants.link('tickets', 'new')"><i class="fas fa-plus"></i> New ticket</a>
       }
     </div>
   </header>
@@ -62,17 +62,17 @@
       <span class="kpi__value">{{ k?.awaitingReply ?? '–' }}</span>
       <span class="kpi__label">Awaiting your reply</span>
     </a>
-    <a class="kpi" routerLink="/tickets">
+    <a class="kpi" [routerLink]="tenants.link('tickets')">
       <span class="kpi__icon"><i class="fas fa-folder-open"></i></span>
       <span class="kpi__value">{{ k?.openChannels ?? '–' }}</span>
       <span class="kpi__label">Open conversations</span>
     </a>
-    <a class="kpi" routerLink="/tickets" [queryParams]="{ status: 'all' }">
+    <a class="kpi" [routerLink]="tenants.link('tickets')" [queryParams]="{ status: 'all' }">
       <span class="kpi__icon"><i class="fas fa-plus"></i></span>
       <span class="kpi__value">{{ k?.createdLast7Days ?? '–' }}</span>
       <span class="kpi__label">New tickets · 7 days</span>
     </a>
-    <a class="kpi" routerLink="/tickets" [queryParams]="{ status: 'RESOLVED,CLOSED' }">
+    <a class="kpi" [routerLink]="tenants.link('tickets')" [queryParams]="{ status: 'RESOLVED,CLOSED' }">
       <span class="kpi__icon"><i class="fas fa-circle-check"></i></span>
       <span class="kpi__value">{{ k?.resolvedLast30Days ?? '–' }}</span>
       <span class="kpi__label">Resolved · 30 days</span>
@@ -100,7 +100,7 @@
                 <li>
                   <a
                     class="dash-row"
-                    [routerLink]="['/tickets', item.ticketNumber]"
+                    [routerLink]="tenants.link('tickets', item.ticketNumber)"
                     [queryParams]="{ channel: item.channelId }"
                   >
                     <span
@@ -146,7 +146,7 @@
       <section class="panel dash-card">
         <header class="dash-card__head">
           <h2 class="dash-card__title"><i class="fas fa-ticket"></i> Latest tickets</h2>
-          <a class="link dash-card__hint" routerLink="/tickets" [queryParams]="{ status: 'all' }"
+          <a class="link dash-card__hint" [routerLink]="tenants.link('tickets')" [queryParams]="{ status: 'all' }"
             >View all</a
           >
         </header>
@@ -155,7 +155,7 @@
             <ul class="dash-list">
               @for (t of d.latestTickets; track t.number) {
                 <li>
-                  <a class="dash-row" [routerLink]="['/tickets', t.number]">
+                  <a class="dash-row" [routerLink]="tenants.link('tickets', t.number)">
                     <span
                       class="dash-row__type"
                       [class]="typeMeta[t.type].className"
@@ -188,7 +188,7 @@
               <i class="fas fa-ticket"></i>
               <p>No ticket yet.</p>
               @if (canCreate()) {
-                <a class="btn btn--sm" routerLink="/tickets/new">Create the first one</a>
+                <a class="btn btn--sm" [routerLink]="tenants.link('tickets', 'new')">Create the first one</a>
               }
             </div>
           }
@@ -334,7 +334,7 @@
               <li>
                 <a
                   class="priority-legend__item"
-                  routerLink="/tickets"
+                  [routerLink]="tenants.link('tickets')"
                   [queryParams]="{ priority: p.priority }"
                 >
                   <span
@@ -367,7 +367,7 @@
                 class="status-bars__row"
                 [class.status-bars__row--done]="s.done"
                 [class.status-bars__row--zero]="!s.count"
-                routerLink="/tickets"
+                [routerLink]="tenants.link('tickets')"
                 [queryParams]="{ status: s.status }"
                 [attr.title]="statusMeta[s.status].description"
               >

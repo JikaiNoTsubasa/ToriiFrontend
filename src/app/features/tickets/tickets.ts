@@ -4,9 +4,10 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ClipboardService } from '../../core/clipboard/clipboard.service';
 import { InboxService } from '../../core/services/inbox.service';
 import { NotificationService } from '../../core/notifications/notification.service';
-import { TicketChannel, TicketListItem, UserRef } from '../../core/services/ticket.models';
+import { TicketChannel, TicketListItem, UserRef, counterpartLabels } from '../../core/services/ticket.models';
 import { PagedResult } from '../../core/http/paged-result';
 import { TicketListQuery, TicketService } from '../../core/services/ticket.service';
+import { TenantService } from '../../core/tenancy/tenant.service';
 import {
   TICKET_PRIORITIES,
   TICKET_PRIORITY_META,
@@ -77,6 +78,7 @@ export class Tickets {
   private readonly service = inject(TicketService);
   private readonly inbox = inject(InboxService);
   private readonly router = inject(Router);
+  protected readonly tenants = inject(TenantService);
 
   protected readonly statusMeta = TICKET_STATUS_META;
   protected readonly typeMeta = TICKET_TYPE_META;
@@ -289,7 +291,7 @@ export class Tickets {
       {
         label: 'Open',
         icon: 'fas fa-arrow-right',
-        run: () => this.router.navigate(['/tickets', row.number]),
+        run: () => this.router.navigate(this.tenants.link('tickets', row.number)),
       },
       {
         label: 'Change status',
@@ -325,11 +327,9 @@ export class Tickets {
 }
 
 function toRow(ticket: TicketListItem): TicketRow {
-  // Counterpart = the other customer(s) of the channels, not the user's own one. When the
+  // Counterpart = the other party(ies) of the channels, not the user's own one. When the
   // user belongs to every participant, show them all rather than an empty cell.
-  const participants = ticket.channels.flatMap((ch) => ch.participants);
-  const others = participants.filter((p) => !p.isOwn);
-  const names = new Set((others.length ? others : participants).map((p) => p.customerName));
+  const names = new Set(counterpartLabels(ticket.channels.flatMap((ch) => ch.participants)));
   return {
     ticket,
     number: ticket.number,

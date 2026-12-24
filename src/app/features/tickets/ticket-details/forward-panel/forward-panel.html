@@ -7,8 +7,8 @@
         <blockquote class="message__forward">
           <div class="message__meta">
             <strong>{{ q.author }}</strong>
-            @if (q.customer) {
-              <span class="badge">{{ q.customer }}</span>
+            @if (q.party) {
+              <span class="badge">{{ q.party }}</span>
             }
             <span class="text-muted">{{ q.createdAt | date: 'MMM d, y, HH:mm' }}</span>
           </div>
@@ -30,7 +30,7 @@
     @if (channel().isInternal) {
       <div class="alert alert--info">
         <strong class="alert__title"><i class="fas fa-lock" aria-hidden="true"></i> From an internal thread</strong>
-        Forwarding it to a channel shows it to that channel's other customer.
+        Forwarding it to a channel shows it to that channel's other party.
       </div>
     }
 
@@ -60,7 +60,7 @@
 
       @if (!existing().length && !newChannels().length) {
         <p class="text-muted">
-          No other channel to forward to, and no customer you can open a channel with.
+          No other channel to forward to, and no team or customer you can open a channel with.
         </p>
       }
     </fieldset>
@@ -68,7 +68,7 @@
     @if (destination()?.isNew) {
       <p class="text-muted panel__hint">
         A new channel will be created on this ticket: it and its content are only visible to the
-        members of the two customers it links.
+        members of the two parties it links.
       </p>
     }
 

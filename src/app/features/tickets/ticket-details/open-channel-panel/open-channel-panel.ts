@@ -1,7 +1,8 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { form, FormField, required, submit, validate } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
-import { TicketDetail, TicketSendOption } from '../../../../core/services/ticket.models';
+import { TicketDetail, TicketSendOption, partyLabel } from '../../../../core/services/ticket.models';
+import { PartyRef } from '../../../../core/tenancy/tenant.models';
 import { TicketService } from '../../../../core/services/ticket.service';
 import { isBlankHtml } from '../../../../shared/rich-text-editor/html-text';
 import { RichTextEditorComponent } from '../../../../shared/rich-text-editor/rich-text-editor';
@@ -46,24 +47,29 @@ export class OpenChannelPanel {
 
   protected readonly hasSeveralSources = computed(() => this.options().length > 1);
 
-  /** Allowed targets of the selected source, minus customers already linked to it on this ticket. */
+  /** "Party · Tenant" for a target of another organization (the sources all belong to the current one). */
+  protected label(target: PartyRef): string {
+    return partyLabel(target, this.options()[0]?.party.tenantId ?? null);
+  }
+
+  /** Allowed targets of the selected source, minus parties already linked to it on this ticket. */
   protected readonly targets = computed(() => {
     const sourceId = Number(this.model().source);
     const linked = new Set(
       this.ticket()
-        .channels.filter((ch) => ch.participants.some((p) => p.customerId === sourceId))
-        .flatMap((ch) => ch.participants.map((p) => p.customerId)),
+        .channels.filter((ch) => ch.participants.some((p) => p.partyId === sourceId))
+        .flatMap((ch) => ch.participants.map((p) => p.partyId)),
     );
-    const option = this.options().find((o) => o.customerId === sourceId);
+    const option = this.options().find((o) => o.party.id === sourceId);
     return (option?.targets ?? []).filter((t) => !linked.has(t.id));
   });
 
   constructor() {
-    // Single sending customer: select it implicitly.
+    // Single sending party: select it implicitly.
     effect(() => {
       const options = this.options();
       if (options.length === 1 && !this.model().source) {
-        this.model.update((m) => ({ ...m, source: String(options[0].customerId) }));
+        this.model.update((m) => ({ ...m, source: String(options[0].party.id) }));
       }
     });
 
@@ -87,8 +93,8 @@ export class OpenChannelPanel {
       try {
         const updated = await firstValueFrom(
           this.service.openChannel(this.ticket().number, {
-            sourceCustomerId: Number(source),
-            targetCustomerId: Number(target),
+            sourcePartyId: Number(source),
+            targetPartyId: Number(target),
             content,
           }),
         );

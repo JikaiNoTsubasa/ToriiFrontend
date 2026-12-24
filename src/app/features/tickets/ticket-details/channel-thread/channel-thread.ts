@@ -19,6 +19,7 @@ import {
   TicketChannelDetail,
   TicketMessage,
   isSavedChannel,
+  participantLabel,
 } from '../../../../core/services/ticket.models';
 import { TicketService } from '../../../../core/services/ticket.service';
 import { TICKET_STATUS_META } from '../../../../core/services/ticket-status';
@@ -126,7 +127,7 @@ export class ChannelThread {
         await firstValueFrom(
           isSavedChannel(channel)
             ? this.service.postMessage(this.ticketNumber(), channel.id, content)
-            : this.service.postInternalMessage(this.ticketNumber(), channel.participants[0].customerId, content),
+            : this.service.postInternalMessage(this.ticketNumber(), channel.participants[0].partyId, content),
         );
         this.form().reset({ content: '' });
         this.changed.emit();
@@ -191,11 +192,15 @@ export class ChannelThread {
   }
 }
 
-/** Names of the user's own side (`own`) or of the other side of a channel. */
+/**
+ * Names of the user's own side (`own`) or of the other side of a channel; a party of another
+ * tenant than the user's side reads "Party · Tenant".
+ */
 export function sideNames(channel: TicketChannelDetail, own: boolean): string {
+  const home = channel.participants.find((p) => p.isOwn)?.tenantId ?? null;
   return channel.participants
     .filter((p) => p.isOwn === own)
-    .map((p) => p.customerName)
+    .map((p) => participantLabel(p, home))
     .join(', ');
 }
 

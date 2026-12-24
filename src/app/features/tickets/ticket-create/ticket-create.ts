@@ -11,13 +11,16 @@ import {
   TicketType,
 } from '../../../core/services/ticket-classification';
 import { TicketService } from '../../../core/services/ticket.service';
+import { partyLabel } from '../../../core/services/ticket.models';
+import { PartyRef } from '../../../core/tenancy/tenant.models';
+import { TenantService } from '../../../core/tenancy/tenant.service';
 import { Topbar } from '../../../layout/topbar/topbar';
 import { RichSelect } from '../../../shared/rich-select/rich-select';
 import { isBlankHtml } from '../../../shared/rich-text-editor/html-text';
 import { RichTextEditorComponent } from '../../../shared/rich-text-editor/rich-text-editor';
 import { PriorityPicker } from '../priority-picker/priority-picker';
 
-/** Form model; `<select>` values are customer ids as strings ('' = none). */
+/** Form model; `<select>` values are party ids as strings ('' = none). */
 interface TicketForm {
   source: string;
   target: string;
@@ -29,9 +32,9 @@ interface TicketForm {
 
 /**
  * Dedicated ticket creation page (`/tickets/new`): title and content written in a
- * full-size editor, recipient picked among the customers allowed by the ticket edges.
+ * full-size editor, recipient picked among the parties allowed by the ticket edges.
  * The content becomes the first message of the channel created between the source
- * and target customers. Leaving with unsaved input asks for confirmation.
+ * and target parties. Leaving with unsaved input asks for confirmation.
  */
 @Component({
   selector: 'app-ticket-create',
@@ -45,6 +48,12 @@ export class TicketCreate {
   private readonly service = inject(TicketService);
   private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
+  protected readonly tenants = inject(TenantService);
+
+  /** "Party · Tenant" for a recipient of another tenant. */
+  protected label(party: PartyRef): string {
+    return partyLabel(party, this.tenants.current()?.id ?? null);
+  }
 
   /** Customers the user may send from, with their allowed targets. */
   protected readonly options = this.service.sendOptions();
@@ -73,8 +82,8 @@ export class TicketCreate {
   }
 
   protected readonly form = form(this.model, (path) => {
-    required(path.source, { message: 'Select the customer you send from.' });
-    required(path.target, { message: 'Select the recipient customer.' });
+    required(path.source, { message: 'Select the team or customer you send from.' });
+    required(path.target, { message: 'Select the recipient.' });
     required(path.title, { message: 'Title is required.' });
     maxLength(path.title, 200, { message: '200 characters maximum.' });
     validate(path.content, ({ value }) =>
@@ -82,21 +91,21 @@ export class TicketCreate {
     );
   });
 
-  /** The source picker is only shown when the user belongs to several sending customers. */
+  /** The source picker is only shown when the user belongs to several sending parties. */
   protected readonly hasSeveralSources = computed(() => this.options.value().length > 1);
 
-  /** Allowed recipients of the selected source customer. */
+  /** Allowed recipients of the selected source party (possibly parties of other tenants). */
   protected readonly targets = computed(() => {
     const source = this.model().source;
-    return this.options.value().find((o) => String(o.customerId) === source)?.targets ?? [];
+    return this.options.value().find((o) => String(o.party.id) === source)?.targets ?? [];
   });
 
   constructor() {
-    // Single sending customer: select it implicitly.
+    // Single sending party: select it implicitly.
     effect(() => {
       const options = this.options.value();
       if (options.length === 1 && !this.model().source) {
-        this.model.update((m) => ({ ...m, source: String(options[0].customerId) }));
+        this.model.update((m) => ({ ...m, source: String(options[0].party.id) }));
       }
     });
 
@@ -120,8 +129,8 @@ export class TicketCreate {
       try {
         const created = await firstValueFrom(
           this.service.create({
-            sourceCustomerId: Number(source),
-            targetCustomerId: Number(target),
+            sourcePartyId: Number(source),
+            targetPartyId: Number(target),
             title: title.trim(),
             content,
             type,
@@ -130,7 +139,7 @@ export class TicketCreate {
         );
         this.sent = true;
         this.notifications.success('Ticket sent', `${created.number} — ${created.title}`);
-        this.router.navigate(['/tickets']);
+        this.router.navigate(this.tenants.link('tickets'));
       } catch {
         // Error already notified by errorInterceptor; the draft stays on screen.
       } finally {

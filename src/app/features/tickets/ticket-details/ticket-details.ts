@@ -22,6 +22,8 @@ import {
   draftInternalThread,
 } from '../../../core/services/ticket.models';
 import { InboxService } from '../../../core/services/inbox.service';
+import { TenantService } from '../../../core/tenancy/tenant.service';
+import { InfoHint } from '../../../shared/info-hint/info-hint';
 import { TicketService } from '../../../core/services/ticket.service';
 import { TICKET_STATUS_META } from '../../../core/services/ticket-status';
 import {
@@ -49,15 +51,16 @@ const PREVIEW_LENGTH = 90;
 
 /**
  * Ticket details (`/tickets/:number?channel=:id`). What is shown depends on who looks:
- * only the channels one of the user's customers takes part in, plus the internal thread of
- * each of those customers (private to its members; created by its first message). A channel
+ * only the channels one of the user's parties (teams / customers of the tenant) takes part in,
+ * plus the internal thread of each of those parties (private to its members; created by its
+ * first message). A channel
  * list (inbox-like) sits next to the selected conversation; each thread keeps its own
  * composer and draft, and the selection lives in the URL. Leaving with an unsent draft asks
  * for confirmation.
  */
 @Component({
   selector: 'app-ticket-details',
-  imports: [Topbar, RouterLink, DatePipe, ChannelThread],
+  imports: [Topbar, RouterLink, DatePipe, ChannelThread, InfoHint],
   templateUrl: './ticket-details.html',
   host: {
     '(window:beforeunload)': 'onBeforeUnload($event)',
@@ -70,6 +73,7 @@ export class TicketDetails {
   private readonly clipboard = inject(ClipboardService);
   private readonly router = inject(Router);
   private readonly inbox = inject(InboxService);
+  protected readonly tenants = inject(TenantService);
 
   /** `:number` route parameter. */
   readonly number = input.required<string>();
@@ -86,22 +90,22 @@ export class TicketDetails {
   protected readonly taskStatusMeta = TASK_STATUS_META;
   protected readonly sendOptions = this.service.sendOptions();
 
-  /** Exchange channels with other customers. */
+  /** Exchange channels with other parties (possibly of other tenants). */
   protected readonly exchanges = computed(() =>
     (this.ticket.value()?.channels ?? []).filter((ch) => !ch.isInternal),
   );
 
-  /** One internal thread per own customer: the saved one, or a draft until its first message. */
+  /** One internal thread per own party: the saved one, or a draft until its first message. */
   protected readonly internalThreads = computed(() => {
     const ticket = this.ticket.value();
     if (!ticket) {
       return [];
     }
     const saved = ticket.channels.filter((ch) => ch.isInternal);
-    return ticket.ownCustomers.map(
-      (customer) =>
-        saved.find((ch) => ch.participants[0]?.customerId === customer.id) ??
-        draftInternalThread(customer),
+    return ticket.ownParties.map(
+      (party) =>
+        saved.find((ch) => ch.participants[0]?.partyId === party.id) ??
+        draftInternalThread(party),
     );
   });
 
@@ -110,13 +114,13 @@ export class TicketDetails {
   protected readonly multiChannel = computed(() => this.channels().length > 1);
   protected readonly canOpenChannel = computed(() => this.sendOptions.value().length > 0);
 
-  /** Customers of the user taking part in the ticket. */
-  protected readonly ownCustomers = computed(() =>
-    (this.ticket.value()?.ownCustomers ?? []).map((c) => c.name).join(', '),
+  /** Parties of the user taking part in the ticket. */
+  protected readonly ownParties = computed(() =>
+    (this.ticket.value()?.ownParties ?? []).map((p) => p.name).join(', '),
   );
 
   /**
-   * Selected thread: from the URL when valid (a draft internal thread `-customerId` maps to the
+   * Selected thread: from the URL when valid (a draft internal thread `-partyId` maps to the
    * saved one once created), otherwise the first exchange.
    */
   protected readonly selectedId = linkedSignal(() => {
@@ -125,7 +129,7 @@ export class TicketDetails {
     const match =
       channels.find((ch) => ch.id === requested) ??
       (requested < 0
-        ? channels.find((ch) => ch.isInternal && ch.participants[0]?.customerId === -requested)
+        ? channels.find((ch) => ch.isInternal && ch.participants[0]?.partyId === -requested)
         : undefined);
     return match?.id ?? this.exchanges()[0]?.id ?? channels[0]?.id ?? null;
   });
@@ -303,6 +307,17 @@ export class TicketDetails {
           }
         }
       });
+  }
+
+  /** Copies the global reference, shared by every organization on the ticket (R28). */
+  protected copyReference(): void {
+    const ticket = this.ticket.value();
+    if (ticket) {
+      this.clipboard.copy(ticket.reference, {
+        successTitle: 'Reference copied',
+        successDetail: ticket.reference,
+      });
+    }
   }
 
   protected copyNumber(): void {

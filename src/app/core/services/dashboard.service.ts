@@ -1,11 +1,11 @@
 import { httpResource, HttpResourceRef } from '@angular/common/http';
-import { Injectable } from '@angular/core';
-import { environment } from '../../../environments/environment';
+import { Injectable, inject } from '@angular/core';
+import { TenantService } from '../tenancy/tenant.service';
 import { TicketPriority, TicketType } from './ticket-classification';
 import { TicketListItem, UserRef } from './ticket.models';
 import { TicketStatus } from './ticket-status';
 
-/** Mirror of `DashboardDto` (computed on the channels the user can see; UTC days). */
+/** Mirror of `DashboardDto` (computed on the channels the user can see in the tenant; UTC days). */
 export interface Dashboard {
   kpis: DashboardKpis;
   /** Every status, zeros included, in workflow order. */
@@ -42,9 +42,9 @@ export interface AttentionItem {
 
 @Injectable({ providedIn: 'root' })
 export class DashboardService {
-  private readonly baseUrl = `${environment.apiUrl}/dashboard`;
+  private readonly tenants = inject(TenantService);
 
   dashboard(): HttpResourceRef<Dashboard | undefined> {
-    return httpResource<Dashboard>(() => this.baseUrl);
+    return httpResource<Dashboard>(() => (this.tenants.hasFeature('TICKETS') ? this.tenants.api('dashboard') : undefined));
   }
 }
