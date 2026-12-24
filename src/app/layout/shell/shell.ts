@@ -106,7 +106,10 @@ export class Shell {
         { label: 'Customers', icon: 'fa fa-handshake', path: `${base}/settings/customers` },
       );
       if (features.includes('TICKETS')) {
-        items.push({ label: 'Ticket edges', icon: 'fa fa-diagram-project', path: `${base}/settings/edges` });
+        items.push(
+          { label: 'Ticket edges', icon: 'fa fa-diagram-project', path: `${base}/settings/edges` },
+          { label: 'Inbound mailboxes', icon: 'fa fa-envelope-open-text', path: `${base}/settings/inbound-mailboxes` },
+        );
       }
     }
     if (features.includes('PROJECTS') && (roles.includes('TENANT_ADMIN') || roles.includes('PROJECT_MANAGER'))) {

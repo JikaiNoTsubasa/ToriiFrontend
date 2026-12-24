@@ -4250,3 +4250,14 @@ $color-overtime: #d93025; // booked time over the estimate
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+// --- Inbound mailboxes ---
+.mailbox-error {
+  border-left: 3px solid #b00020;
+
+  p {
+    margin: 0.25rem 0 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+}

@@ -165,6 +165,16 @@ export const routes: Routes = [
                 loadComponent: () => import('./features/settings/edges').then((m) => m.TicketEdges),
               },
               {
+                path: 'inbound-mailboxes',
+                canActivate: [featureGuard('TICKETS'), tenantRoleGuard('TENANT_ADMIN')],
+                loadComponent: () => import('./features/settings/mailboxes').then((m) => m.SettingsMailboxes),
+              },
+              {
+                path: 'inbound-mailboxes/:id',
+                canActivate: [featureGuard('TICKETS'), tenantRoleGuard('TENANT_ADMIN')],
+                loadComponent: () => import('./features/settings/mailbox-details').then((m) => m.SettingsMailboxDetails),
+              },
+              {
                 path: 'project-categories',
                 canActivate: [featureGuard('PROJECTS'), tenantRoleGuard('TENANT_ADMIN', 'PROJECT_MANAGER')],
                 loadComponent: () =>
