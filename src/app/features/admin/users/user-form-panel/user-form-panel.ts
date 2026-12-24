@@ -1,7 +1,6 @@
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { disabled, email, form, FormField, maxLength, required, submit, validate } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
-import { UserRole } from '../../../../core/auth/auth.models';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { AdminUser } from '../../../../core/services/admin-user.models';
 import { AdminUserService } from '../../../../core/services/admin-user.service';
@@ -14,7 +13,8 @@ interface UserForm {
   displayName: string;
   /** Free text ('' = none). */
   position: string;
-  role: UserRole;
+  /** Platform role; a super admin sees and manages every tenant. */
+  role: 'USER' | 'SUPER_ADMIN';
   isActive: boolean;
   /** Initial password on creation; optional new password on edit ('' = unchanged). */
   password: string;
@@ -49,7 +49,7 @@ export class UserFormPanel {
       email: user?.email ?? '',
       displayName: user?.displayName ?? '',
       position: user?.position ?? '',
-      role: user?.role ?? 'USER',
+      role: user?.isSuperAdmin ? 'SUPER_ADMIN' : 'USER',
       isActive: user?.isActive ?? true,
       password: '',
     };
@@ -78,14 +78,15 @@ export class UserFormPanel {
     }
     await submit(this.form, async () => {
       const { email, displayName, role, isActive, password } = this.model();
+      const isSuperAdmin = role === 'SUPER_ADMIN';
       const position = this.model().position.trim() || null;
       const user = this.user();
       this.saving.set(true);
       try {
         const saved = await firstValueFrom(
           user
-            ? this.service.update(user.id, { email, displayName, position, role, isActive, newPassword: password || null })
-            : this.service.create({ email, displayName, position, role, password }),
+            ? this.service.update(user.id, { email, displayName, position, isSuperAdmin, isActive, newPassword: password || null })
+            : this.service.create({ email, displayName, position, isSuperAdmin, password }),
         );
         this.ref.close(saved);
       } catch {

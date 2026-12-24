@@ -9,24 +9,24 @@ import { InboxService } from './inbox.service';
 
 /**
  * Accounts requested through the sign-up page, waiting for an administrator
- * (`/api/admin/account-requests`, ADMIN only). Keeps the pending count for the menu badge:
+ * (`/api/platform/account-requests`, super admins only). Keeps the pending count for the menu badge:
  * loaded at sign-in, refreshed when a new request is notified and after each decision.
  */
 @Injectable({ providedIn: 'root' })
 export class AdminAccountRequestService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
-  private readonly baseUrl = `${environment.apiUrl}/admin/account-requests`;
+  private readonly baseUrl = `${environment.apiUrl}/platform/account-requests`;
 
   private readonly _pendingCount = signal(0);
-  /** Pending requests (0 for non-admins). */
+  /** Pending requests (0 for non super admins). */
   readonly pendingCount = this._pendingCount.asReadonly();
 
   constructor() {
     const inbox = inject(InboxService);
 
     effect(() => {
-      if (this.auth.isAdmin()) {
+      if (this.auth.isSuperAdmin()) {
         untracked(() => this.refreshCount());
       } else {
         this._pendingCount.set(0);

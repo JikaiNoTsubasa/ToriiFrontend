@@ -84,7 +84,7 @@ export class AdminUsers {
         email: user.email,
         displayName: user.displayName,
         position: user.position,
-        role: user.role,
+        isSuperAdmin: user.isSuperAdmin,
         isActive,
         newPassword: null,
       }),

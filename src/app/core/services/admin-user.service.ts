@@ -8,14 +8,14 @@ import { AdminUser, AdminUserCreate, AdminUserUpdate } from './admin-user.models
 const LIST_TAKE = 500;
 
 /**
- * User administration (`/api/admin/users`, ADMIN only).
+ * Account administration (`/api/platform/users`, super admins only).
  * Reads = signal resources (create them in an injection context); writes =
  * Observables. Errors go through errorInterceptor (toast + AppError).
  */
 @Injectable({ providedIn: 'root' })
 export class AdminUserService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = `${environment.apiUrl}/admin/users`;
+  private readonly baseUrl = `${environment.apiUrl}/platform/users`;
 
   /** Every user, disabled ones included; deleted ones too while `includeDeleted()` is true. */
   users(includeDeleted?: Signal<boolean>): HttpResourceRef<AdminUser[]> {

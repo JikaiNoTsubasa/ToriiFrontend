@@ -50,9 +50,9 @@ export class AdminAccountRequests {
     });
   }
 
-  /** "a Singpass account" / "an account", for the confirmations. */
+  /** "a Google account" / "an account", for the confirmations. */
   private kind(request: AccountRequest): string {
-    return request.accountType === 'SINGPASS' ? 'Singpass account' : 'account';
+    return request.accountType === 'GOOGLE' ? 'Google account' : 'account';
   }
 
   protected approve(request: AccountRequest): void {

@@ -9,6 +9,27 @@
       }
     </div>
 
+    <!-- Organization (tenant) switcher: shown with several tenants; unread counts of the others -->
+    @if (showSwitcher()) {
+      <label class="tenant-switcher">
+        <span class="tenant-switcher__label">Organization
+          @if (otherUnreadTotal(); as count) {
+            <span class="sidebar__badge" [attr.aria-label]="count + ' unread in other organizations'">{{ count }}</span>
+          }
+        </span>
+        <select
+          class="tenant-switcher__select"
+          (change)="switchTenant($any($event.target).value)"
+        >
+          @for (t of tenants.tenants(); track t.slug) {
+            <option [value]="t.slug" [selected]="t.slug === menuTenant()?.slug">{{ t.name }}{{ otherUnread(t) ? ' (' + otherUnread(t) + ')' : '' }}{{ t.isActive ? '' : ' — disabled' }}</option>
+          }
+        </select>
+      </label>
+    } @else if (menuTenant(); as only) {
+      <div class="tenant-switcher tenant-switcher--single" [title]="only.name">{{ only.name }}</div>
+    }
+
     <nav class="sidebar__nav">
       @for (item of nav(); track item.path) {
         @if (item.children; as children) {
@@ -47,7 +68,7 @@
             class="sidebar__link"
             [routerLink]="item.path"
             routerLinkActive="sidebar__link--active"
-            [routerLinkActiveOptions]="{ exact: item.path === '/' }"
+            [routerLinkActiveOptions]="{ exact: !!item.exact }"
           >
             <span class="sidebar__icon"><i [class]="item.icon"></i></span>
             <span class="sidebar__label">{{ item.label }}</span>

@@ -1,5 +1,4 @@
-import { UserRole } from '../auth/auth.models';
-import { CustomerRef } from './ticket.models';
+import { PartyRef } from '../tenancy/tenant.models';
 
 /** The signed-in user's own profile — mirror of `ProfileDto`. */
 export interface Profile {
@@ -11,7 +10,8 @@ export interface Profile {
   /** Default avatar, or the uploaded one (`/api/users/{id}/avatar?v=…`, served through the dev proxy). */
   avatarUrl: string;
   hasCustomAvatar: boolean;
-  role: UserRole;
+  isSuperAdmin: boolean;
   createdAt: string;
-  customers: CustomerRef[];
+  /** The user's teams and customers in every tenant. */
+  parties: PartyRef[];
 }

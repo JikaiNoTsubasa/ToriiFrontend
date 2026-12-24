@@ -1,8 +1,8 @@
 import { apiEnum, ApiEnumValue } from '../http/api-enum';
 
-/** Application role — mirror of the backend `UserRole` enum. */
-export const USER_ROLES = apiEnum('USER', 'ADMIN');
-export type UserRole = ApiEnumValue<typeof USER_ROLES>;
+/** How an account signs in — mirror of the backend `AccountType` enum. */
+export const ACCOUNT_TYPES = apiEnum('APPLICATION', 'GOOGLE');
+export type AccountType = ApiEnumValue<typeof ACCOUNT_TYPES>;
 
 /** Approval state of an account — mirror of the backend `AccountStatus` enum. */
 export const ACCOUNT_STATUSES = apiEnum('PENDING', 'ACTIVE', 'REJECTED');
@@ -22,7 +22,8 @@ export interface UserDto {
   /** Free-text position in the company (`null` = none). */
   position: string | null;
   avatarUrl: string;
-  role: UserRole;
+  /** Platform role (above the tenants): sees and manages every tenant. */
+  isSuperAdmin: boolean;
 }
 
 export interface AuthResponse {

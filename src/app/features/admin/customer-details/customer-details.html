@@ -64,7 +64,7 @@
                 </span>
               </td>
               <td class="text-muted">{{ member.email }}</td>
-              <td><span class="badge" [class.badge--new]="member.role === 'ADMIN'">{{ member.role }}</span></td>
+              <td><span class="badge" [class.badge--new]="member.isSuperAdmin">{{ member.isSuperAdmin ? 'Super admin' : 'User' }}</span></td>
               <td class="table__actions">
                 <button class="btn btn--ghost btn--sm" type="button" [disabled]="busy()" (click)="removeMember(member)">
                   Remove

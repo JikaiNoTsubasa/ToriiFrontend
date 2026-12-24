@@ -21,7 +21,7 @@ export class AuthService {
   private readonly _user = signal<UserDto | null>(null);
   readonly user = this._user.asReadonly();
   readonly isAuthenticated = computed(() => this._user() !== null);
-  readonly isAdmin = computed(() => this._user()?.role === 'ADMIN');
+  readonly isSuperAdmin = computed(() => this._user()?.isSuperAdmin ?? false);
 
   // Auth flows handle their errors inline / in the background:
   // they disable the global notification through skipErrorNotification().

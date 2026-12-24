@@ -6,25 +6,28 @@ export type InboxNotificationType = 'MESSAGE_POSTED' | 'ACCOUNT_REQUESTED' | 'TA
 /**
  * In-app notification — mirror of `NotificationDto`. Unread message notifications are
  * coalesced per channel: `count` messages, `actor` / `preview` / `createdAt` of the latest one.
- * `ACCOUNT_REQUESTED` (administrators only): no ticket fields, `actor` = the requester,
+ * `ACCOUNT_REQUESTED` (super admins only, platform notification): no ticket fields, `actor` = the requester,
  * `preview` = their email. `TASK_ASSIGNED` / `TASK_COMMENTED`: task fields set, `preview` = the task
  * title / an excerpt of the latest comment (coalesced per task).
  */
 export interface InboxNotification {
   id: number;
   type: InboxNotificationType;
+  /** Number of the ticket in the current tenant. */
   ticketNumber: string | null;
+  /** Platform-wide reference shared by every tenant involved (`TK26-XXXX-XXXX`). */
+  ticketReference: string | null;
   ticketTitle: string | null;
   channelId: number | null;
-  /** Other customer(s) of the channel. */
+  /** Other party(ies) of the channel. */
   counterpart: string;
   actor: UserRef;
   /** Plain-text excerpt of the latest message. */
   preview: string;
   isForward: boolean;
-  /** Posted in the internal thread of the user's customer (no counterpart). */
+  /** Posted in the internal thread of the user's party (no counterpart). */
   isInternal: boolean;
-  /** The latest message is the first of its channel: a ticket newly sent to the user's customer. */
+  /** The latest message is the first of its channel: a ticket newly sent to the user's party. */
   isNewTicket: boolean;
   count: number;
   createdAt: string;
@@ -40,19 +43,23 @@ export interface NotificationTarget {
   queryParams?: Record<string, string | number>;
 }
 
-export function notificationTarget(n: InboxNotification): NotificationTarget {
+/**
+ * Where a notification leads. Ticket and task notifications belong to the tenant they were listed
+ * in (`tenantSlug`); account requests to the platform.
+ */
+export function notificationTarget(n: InboxNotification, tenantSlug: string | null): NotificationTarget {
   switch (n.type) {
     case 'ACCOUNT_REQUESTED':
-      return { commands: ['/admin/account-requests'] };
+      return { commands: ['/platform/account-requests'] };
     case 'TASK_ASSIGNED':
     case 'TASK_COMMENTED':
-      return { commands: ['/projects', n.projectCode, 'tasks', n.taskCode] };
+      return { commands: ['/t', tenantSlug, 'projects', n.projectCode, 'tasks', n.taskCode] };
     default:
-      return { commands: ['/tickets', n.ticketNumber], queryParams: { channel: n.channelId! } };
+      return { commands: ['/t', tenantSlug, 'tickets', n.ticketNumber], queryParams: { channel: n.channelId! } };
   }
 }
 
-/** Short reference of the notified item, e.g. `TI000042` or `TA000007`. */
+/** Short reference of the notified item, e.g. `T26000042` or `TA000007`. */
 export function notificationSubject(n: InboxNotification): string | null {
   return n.taskCode ?? n.ticketNumber;
 }

@@ -6,6 +6,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { DashboardService } from '../../core/services/dashboard.service';
 import { InboxNotification, notificationAction, notificationTarget } from '../../core/services/inbox.models';
 import { InboxService } from '../../core/services/inbox.service';
+import { TenantService } from '../../core/tenancy/tenant.service';
 import {
   TICKET_PRIORITIES,
   TICKET_PRIORITY_META,
@@ -57,7 +58,8 @@ export class Home {
   protected readonly priorityMeta = TICKET_PRIORITY_META;
   protected readonly timeAgo = timeAgo;
   protected readonly action = notificationAction;
-  protected readonly target = notificationTarget;
+  protected readonly tenants = inject(TenantService);
+  protected readonly target = (n: InboxNotification) => notificationTarget(n, this.tenants.slug());
 
   protected readonly user = this.auth.user;
   protected readonly firstName = computed(() => this.auth.user()?.displayName.split(/\s+/)[0] ?? '');

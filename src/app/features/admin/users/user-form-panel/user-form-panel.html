@@ -25,10 +25,10 @@
     </label>
 
     <label class="field">
-      <span>Role</span>
+      <span>Platform role</span>
       <select [formField]="form.role">
         <option value="USER">User</option>
-        <option value="ADMIN">Administrator</option>
+        <option value="SUPER_ADMIN">Super admin</option>
       </select>
       @if (form.role().disabledReasons().length) {
         <small class="text-muted">{{ form.role().disabledReasons()[0].message }}</small>

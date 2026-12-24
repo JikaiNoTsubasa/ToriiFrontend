@@ -320,51 +320,6 @@ p {
   }
 }
 
-/* "or" rule between the password form and the Singpass button. */
-.login__divider {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  color: $color-muted;
-  font-size: 0.8rem;
-
-  &::before,
-  &::after {
-    content: "";
-    flex: 1;
-    border-top: 1px solid $color-border;
-  }
-}
-
-/* Form nested in a sign-in panel (Singpass completion step). */
-.login__form {
-  display: flex;
-  flex-direction: column;
-  gap: $spacing;
-}
-
-/* Sign in / sign up with Singpass: outlined, red like the Singpass identity. */
-.btn--singpass {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  background: $color-input;
-  color: #c8102e;
-  border: 1px solid #c8102e;
-
-  &:hover:not(:disabled) {
-    background: rgba(#c8102e, 0.06);
-  }
-
-  &:disabled {
-    color: $color-muted;
-    border-color: $color-border;
-    background: $color-panel;
-    cursor: not-allowed;
-  }
-}
-
 /* Field label with an inline action on the right (e.g. Show / Hide). */
 .login__label-row {
   display: flex;
@@ -2299,35 +2254,7 @@ label.btn {
   gap: 0.75rem;
 }
 
-/* ----- Singpass settings (admin) ----- */
-.singpass-admin {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  max-width: 820px;
-}
-
-/* Label / value pairs (key ids, discovery endpoints). */
-.singpass-admin__keys {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.4rem 1rem;
-  margin: 0;
-  font-size: 0.88rem;
-
-  dd {
-    margin: 0;
-    overflow-wrap: anywhere;
-  }
-}
-
 /* Account type chips (app-account-type-chip). */
-.badge--singpass {
-  color: #c8102e;
-  border-color: #c8102e;
-  background: rgba(#c8102e, 0.06);
-}
-
 .badge--google {
   color: #1a73e8;
   border-color: #1a73e8;
@@ -4202,4 +4129,70 @@ $color-overtime: #d93025; // booked time over the estimate
   min-height: 0;
   display: flex;
   flex-direction: column;
+}
+
+/* ----- Multi-tenancy ----- */
+
+/* Organization (tenant) switcher, under the brand of the sidebar. */
+.tenant-switcher {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0 0.75rem 0.5rem;
+  font-size: 0.8rem;
+}
+
+.tenant-switcher__label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: $color-muted;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.tenant-switcher__select {
+  width: 100%;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid $color-border;
+  border-radius: 6px;
+  background: $color-input;
+  color: $color-text;
+  font-weight: 600;
+}
+
+.tenant-switcher--single {
+  padding: 0.4rem 0.5rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Centered message of an empty page (no organization, nothing to show…). */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 3rem 1.5rem;
+  text-align: center;
+
+  > i {
+    font-size: 2.5rem;
+    color: $color-muted;
+  }
+
+  h2 {
+    margin: 0;
+  }
+}
+
+/* Party of another tenant in a shared channel ("Party · Tenant"). */
+.badge--foreign {
+  color: #1d4ed8;
+  border-color: #1d4ed8;
+  background: rgba(#1d4ed8, 0.06);
 }

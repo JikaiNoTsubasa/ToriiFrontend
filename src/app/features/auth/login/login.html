@@ -29,17 +29,6 @@
       {{ loading() ? 'Signing in…' : 'Sign in' }}
     </button>
 
-    @if (singpass.value().enabled) {
-      <div class="login__divider"><span>or</span></div>
-
-      @if (singpassError(); as message) {
-        <div class="alert alert--error">{{ message }}</div>
-      }
-      <button class="btn btn--singpass" type="button" [disabled]="redirecting()" (click)="withSingpass()">
-        <i class="fas fa-id-card" aria-hidden="true"></i>
-        {{ redirecting() ? 'Redirecting to Singpass…' : 'Sign in with Singpass' }}
-      </button>
-    }
 
     <p class="login__footer text-muted">
       No account yet? <a routerLink="/register">Create an account</a>
