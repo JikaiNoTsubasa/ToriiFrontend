@@ -18,6 +18,11 @@ export const TENANT_ROLE_LABELS: Readonly<Record<TenantRole, string>> = {
   PROJECT_MANAGER: 'Project manager',
 };
 
+export const PARTY_KIND_LABELS: Readonly<Record<PartyKind, string>> = {
+  TEAM: 'Team',
+  CUSTOMER: 'Customer',
+};
+
 export const FEATURE_LABELS: Readonly<Record<Feature, string>> = {
   TICKETS: 'Tickets',
   PROJECTS: 'Projects',

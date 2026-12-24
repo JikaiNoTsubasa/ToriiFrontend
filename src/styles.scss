@@ -4196,3 +4196,29 @@ $color-overtime: #d93025; // booked time over the estimate
   border-color: #1d4ed8;
   background: rgba(#1d4ed8, 0.06);
 }
+
+// --- Tenant settings ---
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 36rem;
+}
+
+.settings-inline {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.settings-inline__grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.settings-search {
+  width: 100%;
+  max-width: 24rem;
+  margin-bottom: 1rem;
+}

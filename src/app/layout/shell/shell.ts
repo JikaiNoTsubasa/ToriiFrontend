@@ -4,7 +4,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter, map } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { AdminAccountRequestService } from '../../core/services/admin-account-request.service';
-import { MeTenant } from '../../core/tenancy/tenant.models';
+import { Feature, MeTenant, TenantRole } from '../../core/tenancy/tenant.models';
 import { TenantService } from '../../core/tenancy/tenant.service';
 import { NotificationBell } from '../notification-bell/notification-bell';
 
@@ -81,12 +81,36 @@ export class Shell {
       if (tenant.features.includes('PROJECTS') && isStaff) {
         items.push({ label: 'Projects', icon: 'fa fa-folder-open', path: `${base}/projects` });
       }
+      const settings = this.settingsNav(base, tenant.roles, tenant.features);
+      if (isStaff && settings.length) {
+        items.push({ label: 'Settings', icon: 'fa fa-gear', path: `${base}/settings`, children: settings });
+      }
     }
     if (this.tenants.isSuperAdmin()) {
       items.push(PLATFORM_NAV);
     }
     return items;
   });
+
+  /** Settings entries the user may open in the tenant (super admins hold every role). */
+  private settingsNav(base: string, roles: readonly TenantRole[], features: readonly Feature[]): NavItem[] {
+    const items: NavItem[] = [];
+    if (roles.includes('TENANT_ADMIN')) {
+      items.push(
+        { label: 'General', icon: 'fa fa-building', path: `${base}/settings/general` },
+        { label: 'Members', icon: 'fa fa-users', path: `${base}/settings/members` },
+        { label: 'Teams', icon: 'fa fa-people-group', path: `${base}/settings/teams` },
+        { label: 'Customers', icon: 'fa fa-handshake', path: `${base}/settings/customers` },
+      );
+      if (features.includes('TICKETS')) {
+        items.push({ label: 'Ticket edges', icon: 'fa fa-diagram-project', path: `${base}/settings/edges` });
+      }
+    }
+    if (features.includes('PROJECTS') && (roles.includes('TENANT_ADMIN') || roles.includes('PROJECT_MANAGER'))) {
+      items.push({ label: 'Project categories', icon: 'fa fa-tags', path: `${base}/settings/project-categories` });
+    }
+    return items;
+  }
 
   /** The switcher is only useful with several tenants. */
   protected readonly showSwitcher = computed(() => this.tenants.tenants().length > 1);

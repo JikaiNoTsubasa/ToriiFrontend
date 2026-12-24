@@ -6,6 +6,7 @@ import {
   staffGuard,
   superAdminGuard,
   tenantGuard,
+  tenantRoleGuard,
 } from './core/guards/tenant.guards';
 
 /** Pages that ask before dropping a started draft. */
@@ -104,6 +105,59 @@ export const routes: Routes = [
             canActivate: [featureGuard('PROJECTS'), staffGuard],
             loadComponent: () =>
               import('./features/projects/tasks/task-details/task-details').then((m) => m.TaskDetails),
+          },
+          {
+            // Settings of the organization: tenant admins (project categories: project managers too).
+            path: 'settings',
+            canActivate: [staffGuard],
+            children: [
+              { path: '', pathMatch: 'full', redirectTo: 'general' },
+              {
+                path: 'general',
+                canActivate: [tenantRoleGuard('TENANT_ADMIN')],
+                loadComponent: () => import('./features/settings/settings-general').then((m) => m.SettingsGeneral),
+              },
+              {
+                path: 'members',
+                canActivate: [tenantRoleGuard('TENANT_ADMIN')],
+                loadComponent: () => import('./features/settings/members').then((m) => m.SettingsMembers),
+              },
+              {
+                path: 'teams',
+                canActivate: [tenantRoleGuard('TENANT_ADMIN')],
+                data: { kind: 'TEAM' },
+                loadComponent: () => import('./features/settings/parties').then((m) => m.SettingsParties),
+              },
+              {
+                path: 'teams/:id',
+                canActivate: [tenantRoleGuard('TENANT_ADMIN')],
+                data: { kind: 'TEAM' },
+                loadComponent: () => import('./features/settings/party-details').then((m) => m.SettingsPartyDetails),
+              },
+              {
+                path: 'customers',
+                canActivate: [tenantRoleGuard('TENANT_ADMIN')],
+                data: { kind: 'CUSTOMER' },
+                loadComponent: () => import('./features/settings/parties').then((m) => m.SettingsParties),
+              },
+              {
+                path: 'customers/:id',
+                canActivate: [tenantRoleGuard('TENANT_ADMIN')],
+                data: { kind: 'CUSTOMER' },
+                loadComponent: () => import('./features/settings/party-details').then((m) => m.SettingsPartyDetails),
+              },
+              {
+                path: 'edges',
+                canActivate: [featureGuard('TICKETS'), tenantRoleGuard('TENANT_ADMIN')],
+                loadComponent: () => import('./features/settings/edges').then((m) => m.TicketEdges),
+              },
+              {
+                path: 'project-categories',
+                canActivate: [featureGuard('PROJECTS'), tenantRoleGuard('TENANT_ADMIN', 'PROJECT_MANAGER')],
+                loadComponent: () =>
+                  import('./features/admin/project-categories/project-categories').then((m) => m.AdminProjectCategories),
+              },
+            ],
           },
         ],
       },
