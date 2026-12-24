@@ -6,7 +6,7 @@
         <option value="">Select a project…</option>
       }
       @for (project of projects(); track project.code) {
-        <option [value]="project.code">{{ project.name }} — {{ project.customerName }}</option>
+        <option [value]="project.code">{{ project.name }}{{ project.customerName ? ' — ' + project.customerName : '' }}</option>
       }
     </select>
   </label>

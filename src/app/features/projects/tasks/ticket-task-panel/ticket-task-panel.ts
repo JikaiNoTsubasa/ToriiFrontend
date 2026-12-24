@@ -4,8 +4,8 @@ import { TaskService } from '../../../../core/services/task.service';
 import { TaskFormPanel } from '../task-form-panel/task-form-panel';
 
 /**
- * Side panel creating the task of a ticket: pick one of the eligible projects (its customer takes
- * part in the ticket), then fill the task form, prefilled with the ticket's title. The embedded
+ * Side panel creating the task of a ticket: pick one of the projects of the tenant (one live task
+ * per ticket and tenant), then fill the task form, prefilled with the ticket's title. The embedded
  * {@link TaskFormPanel} closes the panel with the saved task.
  */
 @Component({

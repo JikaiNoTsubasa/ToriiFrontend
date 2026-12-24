@@ -1,7 +1,7 @@
 import { HttpClient, httpResource, HttpResourceRef } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { environment } from '../../../environments/environment';
+import { TenantService } from '../tenancy/tenant.service';
 import {
   CreateTaskRequest,
   TaskActivity,
@@ -22,14 +22,18 @@ import {
 import { UserRef } from './ticket.models';
 
 /**
- * Tasks of a project (`/api/projects/{code}/…`): tree, categories, time, discussion, files,
+ * Tasks of a project of the current tenant (`/api/t/{slug}/projects/{code}/…`): tree, categories, time, discussion, files,
  * history. Reads = signal resources (create them in an injection context); writes =
  * Observables. Errors go through errorInterceptor (toast + AppError).
  */
 @Injectable({ providedIn: 'root' })
 export class TaskService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = `${environment.apiUrl}/projects`;
+  private readonly tenants = inject(TenantService);
+
+  private get baseUrl(): string {
+    return this.tenants.api('projects');
+  }
 
   private projectUrl(projectCode: string): string {
     return `${this.baseUrl}/${encodeURIComponent(projectCode)}`;
@@ -62,12 +66,15 @@ export class TaskService {
     });
   }
 
-  /** Task side of a ticket; reloads when `ticketNumber()` changes. */
+  /**
+   * Task side of a ticket of the tenant (staff members with PROJECTS only); reloads when
+   * `ticketNumber()` changes.
+   */
   ticketTask(ticketNumber: () => string | undefined): HttpResourceRef<TicketTaskLink | undefined> {
     return httpResource<TicketTaskLink>(() => {
       const number = ticketNumber();
-      return number
-        ? `${environment.apiUrl}/tickets/${encodeURIComponent(number)}/task`
+      return number && this.tenants.hasFeature('PROJECTS') && this.tenants.isStaff()
+        ? this.tenants.api(`tickets/${encodeURIComponent(number)}/task`)
         : undefined;
     });
   }
@@ -77,7 +84,7 @@ export class TaskService {
     return this.http.get<TaskDetails>(this.taskUrl(projectCode, taskCode));
   }
 
-  /** Users who can be made responsible (active members of the project's customer). */
+  /** Users who can be made responsible (active staff members of the tenant). */
   members(projectCode: () => string | undefined): HttpResourceRef<UserRef[]> {
     return httpResource<UserRef[]>(
       () => {

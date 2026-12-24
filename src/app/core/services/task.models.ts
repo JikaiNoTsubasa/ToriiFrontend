@@ -76,7 +76,8 @@ export interface TicketLinkedTask {
 export interface TicketTaskProject {
   code: string;
   name: string;
-  customerName: string;
+  /** Customer of the project (`null` = none). */
+  customerName: string | null;
 }
 
 /**

@@ -1,9 +1,9 @@
 import { HttpClient, httpResource, HttpResourceRef } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { environment } from '../../../environments/environment';
 import { PagedResult } from '../http/paged-result';
-import { CreateProjectRequest, Project, ProjectAccess, ProjectOptions, UpdateProjectRequest } from './project.models';
+import { TenantService } from '../tenancy/tenant.service';
+import { CreateProjectRequest, Project, ProjectOptions, UpdateProjectRequest } from './project.models';
 import { ProjectSort } from './project-sort';
 
 /**
@@ -20,14 +20,18 @@ export interface ProjectListQuery {
 }
 
 /**
- * Projects of the signed-in user's customers (`/api/projects`).
+ * Projects of the current tenant (`/api/t/{slug}/projects`, staff members, PROJECTS feature).
  * Reads = signal resources (create them in an injection context); writes =
  * Observables. Errors go through errorInterceptor (toast + AppError).
  */
 @Injectable({ providedIn: 'root' })
 export class ProjectService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = `${environment.apiUrl}/projects`;
+  private readonly tenants = inject(TenantService);
+
+  private get baseUrl(): string {
+    return this.tenants.api('projects');
+  }
 
   /**
    * One page of the visible projects, sorted by the API; reloads whenever `query()` changes
@@ -66,22 +70,7 @@ export class ProjectService {
     });
   }
 
-  /**
-   * Whether the Projects feature is enabled for the signed-in user (feature flag of their
-   * customers); reloads when `userId()` changes, idle while it is `undefined`.
-   */
-  access(userId: () => number | undefined): HttpResourceRef<ProjectAccess> {
-    return httpResource<ProjectAccess>(() => (userId() === undefined ? undefined : `${this.baseUrl}/access`), {
-      defaultValue: { enabled: false },
-    });
-  }
-
-  /** One-shot access check (route guard). */
-  fetchAccess(): Observable<ProjectAccess> {
-    return this.http.get<ProjectAccess>(`${this.baseUrl}/access`);
-  }
-
-  /** The user's customers and the categories (choices of the project form). */
+  /** The tenant's customers and categories (choices of the project form). */
   options(): HttpResourceRef<ProjectOptions> {
     return httpResource<ProjectOptions>(() => `${this.baseUrl}/options`, {
       defaultValue: { customers: [], categories: [] },

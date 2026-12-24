@@ -19,6 +19,7 @@ import {
   TaskStatus,
 } from '../../../core/services/task.models';
 import { TaskService } from '../../../core/services/task.service';
+import { TenantService } from '../../../core/tenancy/tenant.service';
 import { FilterMenu, FilterOption, FilterPreset } from '../../../shared/filter-menu/filter-menu';
 import { RadialMenuAction } from '../../../shared/radial-menu/radial-menu.models';
 import { RadialMenuService } from '../../../shared/radial-menu/radial-menu.service';
@@ -112,6 +113,7 @@ export class ProjectTasks {
   private readonly notifications = inject(NotificationService);
   private readonly panel = inject(SidePanelService);
   private readonly router = inject(Router);
+  protected readonly tenants = inject(TenantService);
   private readonly radial = inject(RadialMenuService);
 
   readonly projectCode = input.required<string>();
@@ -775,7 +777,7 @@ export class ProjectTasks {
   }
 
   private openTask(task: TaskListItem): void {
-    this.router.navigate(['/projects', this.projectCode(), 'tasks', task.code]);
+    this.router.navigate(this.tenants.link('projects', this.projectCode(), 'tasks', task.code));
   }
 
   // ----- Folders -----

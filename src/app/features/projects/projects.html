@@ -1,4 +1,4 @@
-<!-- Page with a pinned topbar + the list of the projects of the user's customers. -->
+<!-- Page with a pinned topbar + the list of the projects of the tenant. -->
 <app-topbar heading="Projects">
   <span class="text-muted">
     {{ totalCount() }} {{ isFiltered() ? 'matching ' : '' }}project{{ totalCount() > 1 ? 's' : '' }}
@@ -14,9 +14,9 @@
       type="button"
       disabled
       [attr.title]="
-        options.value().customers.length === 0
-          ? 'You are not a member of any customer yet.'
-          : 'No project category exists yet: ask an administrator.'
+        !canManage()
+          ? 'Only project managers can create projects.'
+          : 'No project category exists yet: create one in the project categories first.'
       "
     >
       + New project
@@ -89,13 +89,13 @@
       </thead>
       <tbody>
         @for (project of rows(); track project.id) {
-          <tr [routerLink]="['/projects', project.code]" (contextmenu)="onContextMenu($event, project)">
+          <tr [routerLink]="tenants.link('projects', project.code)" (contextmenu)="onContextMenu($event, project)">
             <td class="table__code">
-              <a class="table__link" [routerLink]="['/projects', project.code]">{{ project.code }}</a>
+              <a class="table__link" [routerLink]="tenants.link('projects', project.code)">{{ project.code }}</a>
             </td>
             <td>{{ project.name }}</td>
             <td><span class="badge">{{ project.category.name }}</span></td>
-            <td class="text-muted">{{ project.customer.name }}</td>
+            <td class="text-muted">{{ project.customer?.name ?? '—' }}</td>
             <td>
               <span class="user-chip">
                 <img class="user-chip__avatar" [src]="project.createdBy.avatarUrl" alt="" />

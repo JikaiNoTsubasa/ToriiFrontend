@@ -1,6 +1,6 @@
 <app-topbar [heading]="project.value()?.name ?? 'Project'">
-  <a class="btn btn--ghost" routerLink="/projects"><i class="fa fa-arrow-left"></i> Projects</a>
-  @if (project.value()) {
+  <a class="btn btn--ghost" [routerLink]="tenants.link('projects')"><i class="fa fa-arrow-left"></i> Projects</a>
+  @if (project.value() && canManage()) {
     <button class="btn btn--ghost" type="button" [disabled]="busy()" (click)="openEdit()">
       <i class="fas fa-pen"></i> Edit
     </button>
@@ -33,7 +33,7 @@
         </div>
         <div class="detail__meta-item">
           <dt class="text-muted">Customer</dt>
-          <dd>{{ p.customer.name }}</dd>
+          <dd>{{ p.customer?.name ?? '—' }}</dd>
         </div>
         <div class="detail__meta-item">
           <dt class="text-muted">Created by</dt>
@@ -74,7 +74,7 @@
   } @else {
     <div class="panel detail__empty">
       <p>This project could not be found.</p>
-      <a class="btn btn--ghost" routerLink="/projects">Back to list</a>
+      <a class="btn btn--ghost" [routerLink]="tenants.link('projects')">Back to list</a>
     </div>
   }
 </div>
