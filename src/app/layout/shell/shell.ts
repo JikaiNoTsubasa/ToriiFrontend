@@ -4,9 +4,10 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter, map } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { AdminAccountRequestService } from '../../core/services/admin-account-request.service';
-import { Feature, MeTenant, TenantRole } from '../../core/tenancy/tenant.models';
+import { Feature, TenantRole } from '../../core/tenancy/tenant.models';
 import { TenantService } from '../../core/tenancy/tenant.service';
 import { NotificationBell } from '../notification-bell/notification-bell';
+import { TenantSwitcher } from '../tenant-switcher/tenant-switcher';
 
 /**
  * Side menu entry. An entry with `children` is a section: its sub-entries
@@ -44,7 +45,7 @@ const PLATFORM_NAV: NavItem = {
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, NotificationBell],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, NotificationBell, TenantSwitcher],
   templateUrl: './shell.html',
 })
 export class Shell {
@@ -118,9 +119,6 @@ export class Shell {
     return items;
   }
 
-  /** The switcher is only useful with several tenants. */
-  protected readonly showSwitcher = computed(() => this.tenants.tenants().length > 1);
-
   /** Badge of an entry (0 = none); a section shows the total of its children. */
   protected badge(item: NavItem): number {
     if (item.children) {
@@ -147,15 +145,6 @@ export class Shell {
       (section === 'projects' && target.features.includes('PROJECTS') && (target.isStaff || this.tenants.isSuperAdmin()));
     this.router.navigate(keep ? ['/t', target.slug, section] : ['/t', target.slug]);
   }
-
-  /** Unread notifications of the other tenants (the current one has the bell). */
-  protected otherUnread(tenant: MeTenant): number {
-    return tenant.slug === this.tenants.current()?.slug ? 0 : tenant.unreadNotifications;
-  }
-
-  protected readonly otherUnreadTotal = computed(() =>
-    this.tenants.tenants().reduce((total, t) => total + this.otherUnread(t), 0),
-  );
 
   protected goToProfile(): void {
     this.router.navigate(['/profile']);

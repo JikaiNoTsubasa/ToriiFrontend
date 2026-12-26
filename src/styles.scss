@@ -4134,41 +4134,237 @@ $color-overtime: #d93025; // booked time over the estimate
 /* ----- Multi-tenancy ----- */
 
 /* Organization (tenant) switcher, under the brand of the sidebar. */
+/* ----- Organization of the menu + switcher (layout/tenant-switcher) ----- */
 .tenant-switcher {
+  position: relative; // anchors the dropdown
+  display: block;
+  flex: 0 0 auto;
+  border-bottom: 1px solid $color-border;
+}
+
+.tenant-switcher__current {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 0;
+  background: transparent;
+  color: $color-text;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover,
+  .tenant-switcher--open & {
+    background: $color-primary-soft;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $color-primary;
+    outline-offset: -2px;
+  }
+
+  &--static {
+    cursor: default;
+
+    &:hover {
+      background: transparent;
+    }
+  }
+
+  .sidebar__badge {
+    margin-left: 0;
+  }
+}
+
+/* Square tile with the initials (square panels, like the rest of the app). */
+.tenant-switcher__tile {
+  flex: 0 0 auto;
+  width: 2.25rem;
+  height: 2.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.tenant-switcher__text {
+  flex: 1 1 auto;
+  min-width: 0; // allows the ellipsis
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
-  margin: 0 0.75rem 0.5rem;
+}
+
+.tenant-switcher__name {
+  font-size: 0.92rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tenant-switcher__role {
+  font-size: 0.75rem;
+  color: $color-muted;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tenant-switcher__chevron {
+  flex: 0 0 auto;
+  color: $color-muted;
+  font-size: 0.85rem;
+  transition: transform 0.15s ease;
+
+  .tenant-switcher--open & {
+    transform: rotate(180deg);
+    color: $color-primary;
+  }
+}
+
+/* Dropdown under the block, same look as the user submenu. */
+.tenant-switcher__menu {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  left: 0.5rem;
+  right: 0.5rem;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  max-height: min(26rem, 70vh);
+  background: $color-panel;
+  border: 1px solid $color-border;
+  border-radius: $radius;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  animation: tenant-switcher-in 0.12s ease;
+}
+
+@keyframes tenant-switcher-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.tenant-switcher__menu-title {
+  padding: 0.6rem 0.75rem 0.35rem;
+  color: $color-muted;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tenant-switcher__search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0.5rem 0.35rem;
+  padding: 0 0.6rem;
+  border: 1px solid $color-border;
+  background: $color-input;
+  color: $color-muted;
+  font-size: 0.8rem;
+
+  &:focus-within {
+    border-color: $color-primary;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    padding: 0.45rem 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: $color-text;
+    font: inherit;
+    font-size: 0.85rem;
+  }
+}
+
+.tenant-switcher__list {
+  overflow-y: auto;
+  padding: 0 0.25rem 0.25rem;
+}
+
+.tenant-switcher__option {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.45rem 0.5rem;
+  border: 0;
+  border-left: 3px solid transparent;
+  background: transparent;
+  color: $color-text;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  .tenant-switcher__tile {
+    width: 1.85rem;
+    height: 1.85rem;
+    font-size: 0.7rem;
+  }
+
+  .tenant-switcher__name {
+    font-size: 0.88rem;
+  }
+
+  .sidebar__badge {
+    margin-left: 0;
+  }
+
+  &:hover,
+  &:focus-visible {
+    outline: 0;
+    background: $color-primary-soft;
+    color: $color-primary;
+  }
+
+  &--current {
+    border-left-color: $color-primary;
+    background: $color-primary-soft;
+  }
+
+  &--disabled .tenant-switcher__tile {
+    opacity: 0.45;
+  }
+}
+
+.tenant-switcher__check {
+  flex: 0 0 auto;
+  color: $color-primary;
   font-size: 0.8rem;
 }
 
-.tenant-switcher__label {
+.tenant-switcher__empty {
+  padding: 0.75rem;
+  color: $color-muted;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.tenant-switcher__footer {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border-top: 1px solid $color-border;
   color: $color-muted;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  font-size: 0.7rem;
-  font-weight: 600;
-}
+  font-size: 0.85rem;
+  text-decoration: none;
 
-.tenant-switcher__select {
-  width: 100%;
-  padding: 0.4rem 0.5rem;
-  border: 1px solid $color-border;
-  border-radius: 6px;
-  background: $color-input;
-  color: $color-text;
-  font-weight: 600;
-}
-
-.tenant-switcher--single {
-  padding: 0.4rem 0.5rem;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  &:hover {
+    background: $color-primary-soft;
+    color: $color-primary;
+  }
 }
 
 /* Centered message of an empty page (no organization, nothing to show…). */
