@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import { AccountType } from '../../core/auth/singpass.models';
+import { AccountType } from '../../core/auth/auth.models';
 
 interface AccountTypeLook {
   label: string;
@@ -11,11 +11,10 @@ interface AccountTypeLook {
 
 const LOOKS: Record<AccountType, AccountTypeLook> = {
   APPLICATION: { label: 'Email', icon: 'fas fa-envelope', modifier: '', title: 'Signs in with email and password' },
-  SINGPASS: { label: 'Singpass', icon: 'fas fa-id-card', modifier: 'badge--singpass', title: 'Signs in with Singpass' },
   GOOGLE: { label: 'Google', icon: 'fab fa-google', modifier: 'badge--google', title: 'Signs in with Google' },
 };
 
-/** Chip telling how an account signs in (email + password, Singpass, Google). */
+/** Chip telling how an account signs in (email + password, Google). */
 @Component({
   selector: 'app-account-type-chip',
   template: `

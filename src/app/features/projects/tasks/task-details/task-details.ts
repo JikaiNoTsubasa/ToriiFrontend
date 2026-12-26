@@ -18,6 +18,7 @@ import {
   TimeEntry,
 } from '../../../../core/services/task.models';
 import { TaskService } from '../../../../core/services/task.service';
+import { TenantService } from '../../../../core/tenancy/tenant.service';
 import { Topbar } from '../../../../layout/topbar/topbar';
 import { fileIcon, formatFileSize, saveBlob } from '../../../../shared/files/files';
 import { isBlankHtml } from '../../../../shared/rich-text-editor/html-text';
@@ -58,6 +59,7 @@ export class TaskDetails {
   private readonly notifications = inject(NotificationService);
   private readonly panel = inject(SidePanelService);
   private readonly router = inject(Router);
+  protected readonly tenants = inject(TenantService);
 
   /** Route parameters (withComponentInputBinding). */
   readonly code = input.required<string>();
@@ -186,8 +188,8 @@ export class TaskDetails {
       this.notifications.success('Task deleted', task.code);
       this.router.navigate(
         task.parent
-          ? ['/projects', this.code(), 'tasks', task.parent.code]
-          : ['/projects', this.code()],
+          ? this.tenants.link('projects', this.code(), 'tasks', task.parent.code)
+          : this.tenants.link('projects', this.code()),
       );
     } catch {
       // Error already notified by errorInterceptor.

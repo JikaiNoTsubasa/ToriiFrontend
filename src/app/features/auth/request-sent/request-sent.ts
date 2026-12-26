@@ -1,7 +1,7 @@
 import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-/** Confirmation shown once an account request is sent (email or Singpass sign-up). */
+/** Confirmation shown once an account request is sent (email sign-up). */
 @Component({
   selector: 'app-request-sent',
   imports: [RouterLink],
@@ -17,7 +17,7 @@ import { RouterLink } from '@angular/router';
         administrator's approval.
       </p>
       <p class="text-muted">
-        You will be able to sign in{{ singpass() ? ' with Singpass' : '' }} once it is approved.
+        You will be able to sign in once it is approved and an organization adds you.
       </p>
     </div>
 
@@ -26,5 +26,4 @@ import { RouterLink } from '@angular/router';
 })
 export class RequestSent {
   readonly email = input.required<string>();
-  readonly singpass = input(false);
 }

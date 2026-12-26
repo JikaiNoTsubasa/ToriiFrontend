@@ -4,8 +4,10 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter, map } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { AdminAccountRequestService } from '../../core/services/admin-account-request.service';
-import { ProjectService } from '../../core/services/project.service';
+import { Feature, TenantRole } from '../../core/tenancy/tenant.models';
+import { TenantService } from '../../core/tenancy/tenant.service';
 import { NotificationBell } from '../notification-bell/notification-bell';
+import { TenantSwitcher } from '../tenant-switcher/tenant-switcher';
 
 /**
  * Side menu entry. An entry with `children` is a section: its sub-entries
@@ -15,54 +17,44 @@ interface NavItem {
   label: string;
   icon: string;
   path: string;
-  /** Visible to ADMINs only (the route must be guarded too). */
-  adminOnly?: boolean;
-  /** Visible only when the Projects feature is enabled for one of the user's customers. */
-  requiresProjects?: boolean;
+  /** Active only on the exact path (home). */
+  exact?: boolean;
   children?: NavItem[];
   /** Shows the pending account requests count next to the entry. */
   showsAccountRequests?: boolean;
 }
 
-const NAV: NavItem[] = [
-  { label: 'Home', icon: 'fa fa-home', path: '/' },
-  { label: 'Tickets', icon: 'fa fa-ticket', path: '/tickets' },
-  { label: 'Projects', icon: 'fa fa-folder-open', path: '/projects', requiresProjects: true },
-  {
-    label: 'Administration',
-    icon: 'fa fa-gear',
-    path: '/admin',
-    adminOnly: true,
-    children: [
-      { label: 'Users', icon: 'fa fa-users', path: '/admin/users' },
-      {
-        label: 'Account requests',
-        icon: 'fa fa-user-clock',
-        path: '/admin/account-requests',
-        showsAccountRequests: true,
-      },
-      { label: 'Singpass', icon: 'fa fa-id-card', path: '/admin/singpass' },
-      { label: 'Customers', icon: 'fa fa-building', path: '/admin/customers' },
-      { label: 'Tickets', icon: 'fa fa-ticket', path: '/admin/tickets' },
-      { label: 'Project categories', icon: 'fa fa-tags', path: '/admin/project-categories' },
-    ],
-  },
-];
+/** Platform screens (super admins, above the tenants). */
+const PLATFORM_NAV: NavItem = {
+  label: 'Platform',
+  icon: 'fa fa-server',
+  path: '/platform',
+  children: [
+    { label: 'Organizations', icon: 'fa fa-building', path: '/platform/tenants' },
+    { label: 'Users', icon: 'fa fa-users', path: '/platform/users' },
+    {
+      label: 'Account requests',
+      icon: 'fa fa-user-clock',
+      path: '/platform/account-requests',
+      showsAccountRequests: true,
+    },
+    { label: 'Cross-org edges', icon: 'fa fa-diagram-project', path: '/platform/edges' },
+    { label: 'Audit log', icon: 'fa fa-clipboard-list', path: '/platform/audit-log' },
+  ],
+};
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, NotificationBell],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, NotificationBell, TenantSwitcher],
   templateUrl: './shell.html',
 })
 export class Shell {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly accountRequests = inject(AdminAccountRequestService);
+  protected readonly tenants = inject(TenantService);
 
   protected readonly user = this.auth.user;
-
-  /** Projects feature flag of the signed-in user's customers. */
-  private readonly projectAccess = inject(ProjectService).access(() => this.user()?.id);
 
   /** Current URL, used to expand the active section. */
   private readonly url = toSignal(
@@ -73,12 +65,59 @@ export class Shell {
     { initialValue: this.router.url },
   );
 
-  /** Menu filtered by the signed-in user's role and feature flags. */
+  /**
+   * Tenant of the menu: the current one, or — outside the tenant routes (profile, platform) —
+   * the default one, so its entries stay one click away.
+   */
+  protected readonly menuTenant = computed(() => this.tenants.current() ?? this.tenants.defaultTenant());
+
+  /** Entries of the menu tenant, filtered by its features and the user's access in it. */
   protected readonly nav = computed(() => {
-    const isAdmin = this.auth.isAdmin();
-    const projectsEnabled = this.projectAccess.value().enabled;
-    return NAV.filter((item) => (!item.adminOnly || isAdmin) && (!item.requiresProjects || projectsEnabled));
+    const tenant = this.menuTenant();
+    const items: NavItem[] = [];
+    if (tenant) {
+      const base = `/t/${tenant.slug}`;
+      const isStaff = tenant.isStaff || this.tenants.isSuperAdmin();
+      items.push({ label: 'Home', icon: 'fa fa-home', path: base, exact: true });
+      if (tenant.features.includes('TICKETS')) {
+        items.push({ label: 'Tickets', icon: 'fa fa-ticket', path: `${base}/tickets` });
+      }
+      if (tenant.features.includes('PROJECTS') && isStaff) {
+        items.push({ label: 'Projects', icon: 'fa fa-folder-open', path: `${base}/projects` });
+      }
+      const settings = this.settingsNav(base, tenant.roles, tenant.features);
+      if (isStaff && settings.length) {
+        items.push({ label: 'Settings', icon: 'fa fa-gear', path: `${base}/settings`, children: settings });
+      }
+    }
+    if (this.tenants.isSuperAdmin()) {
+      items.push(PLATFORM_NAV);
+    }
+    return items;
   });
+
+  /** Settings entries the user may open in the tenant (super admins hold every role). */
+  private settingsNav(base: string, roles: readonly TenantRole[], features: readonly Feature[]): NavItem[] {
+    const items: NavItem[] = [];
+    if (roles.includes('TENANT_ADMIN')) {
+      items.push(
+        { label: 'General', icon: 'fa fa-building', path: `${base}/settings/general` },
+        { label: 'Members', icon: 'fa fa-users', path: `${base}/settings/members` },
+        { label: 'Teams', icon: 'fa fa-people-group', path: `${base}/settings/teams` },
+        { label: 'Customers', icon: 'fa fa-handshake', path: `${base}/settings/customers` },
+      );
+      if (features.includes('TICKETS')) {
+        items.push(
+          { label: 'Ticket edges', icon: 'fa fa-diagram-project', path: `${base}/settings/edges` },
+          { label: 'Inbound mailboxes', icon: 'fa fa-envelope-open-text', path: `${base}/settings/inbound-mailboxes` },
+        );
+      }
+    }
+    if (features.includes('PROJECTS') && (roles.includes('TENANT_ADMIN') || roles.includes('PROJECT_MANAGER'))) {
+      items.push({ label: 'Project categories', icon: 'fa fa-tags', path: `${base}/settings/project-categories` });
+    }
+    return items;
+  }
 
   /** Badge of an entry (0 = none); a section shows the total of its children. */
   protected badge(item: NavItem): number {
@@ -91,6 +130,20 @@ export class Shell {
   protected isOpen(item: NavItem): boolean {
     const url = this.url();
     return url === item.path || url.startsWith(`${item.path}/`);
+  }
+
+  /** Switches tenant, keeping the section when it exists there (tickets, projects…). */
+  protected switchTenant(slug: string): void {
+    const target = this.tenants.tenants().find((t) => t.slug === slug);
+    const current = this.tenants.current();
+    if (!target || target.slug === current?.slug) {
+      return;
+    }
+    const section = current ? this.url().split('/')[3]?.split('?')[0] : undefined;
+    const keep =
+      (section === 'tickets' && target.features.includes('TICKETS')) ||
+      (section === 'projects' && target.features.includes('PROJECTS') && (target.isStaff || this.tenants.isSuperAdmin()));
+    this.router.navigate(keep ? ['/t', target.slug, section] : ['/t', target.slug]);
   }
 
   protected goToProfile(): void {

@@ -9,6 +9,7 @@ import {
   TicketDetail,
   TicketMessage,
   TicketSendOption,
+  partyLabel,
 } from '../../../../core/services/ticket.models';
 import { TicketService } from '../../../../core/services/ticket.service';
 import { TICKET_STATUS_META } from '../../../../core/services/ticket-status';
@@ -36,7 +37,7 @@ export interface ForwardOutcome {
 
 /**
  * Side panel forwarding a message **or** a file of a channel to another channel of the ticket:
- * one of the user's other channels, or a new channel towards a customer allowed by the ticket
+ * one of the user's other channels, or a new channel towards a party allowed by the ticket
  * edges (created by the forward). A message forward can carry a comment; a file forward only
  * links the same file id. Closes with the {@link ForwardOutcome}.
  */
@@ -56,7 +57,7 @@ export class ForwardPanel {
   readonly message = input<TicketMessage | null>(null);
   /** File to forward (exclusive with `message`). */
   readonly file = input<FileRef | null>(null);
-  /** Send options of the user (customers they belong to + allowed targets). */
+  /** Send options of the user (parties they belong to + allowed targets). */
   readonly options = input.required<TicketSendOption[]>();
 
   protected readonly meta = TICKET_STATUS_META;
@@ -77,7 +78,7 @@ export class ForwardPanel {
     const source = message.forwarded && isBlankHtml(message.content) ? message.forwarded : message;
     return {
       author: source.author.displayName,
-      customer: source.authorCustomerName,
+      party: source.authorPartyName,
       content: source.content,
       createdAt: source.createdAt,
     };
@@ -96,25 +97,25 @@ export class ForwardPanel {
           : `Channel with ${sideNames(ch, false) || sideNames(ch, true)}`,
         hint: ch.isInternal ? 'private to your team' : this.meta[ch.status].label,
         isNew: false,
-        request: { targetChannelId: ch.id, sourceCustomerId: null, targetCustomerId: null },
+        request: { targetChannelId: ch.id, sourcePartyId: null, targetPartyId: null },
       }));
   });
 
-  /** Customers reachable through the edges that have no channel with the source yet (created on forward). */
+  /** Parties reachable through the edges that have no channel with the source yet (created on forward). */
   protected readonly newChannels = computed<Destination[]>(() => {
     const channels = this.ticket().channels;
     const severalSources = this.options().length > 1;
     return this.options().flatMap((option) =>
       option.targets
         .filter((target) => !channels.some((ch) =>
-          ch.participants.some((p) => p.customerId === option.customerId) &&
-          ch.participants.some((p) => p.customerId === target.id)))
+          ch.participants.some((p) => p.partyId === option.party.id) &&
+          ch.participants.some((p) => p.partyId === target.id)))
         .map((target) => ({
-          key: `new:${option.customerId}:${target.id}`,
-          label: `New channel with ${target.name}`,
-          hint: severalSources ? `from ${option.customerName}` : 'created on forward',
+          key: `new:${option.party.id}:${target.id}`,
+          label: `New channel with ${partyLabel(target, option.party.tenantId)}`,
+          hint: severalSources ? `from ${option.party.name}` : 'created on forward',
           isNew: true,
-          request: { targetChannelId: null, sourceCustomerId: option.customerId, targetCustomerId: target.id },
+          request: { targetChannelId: null, sourcePartyId: option.party.id, targetPartyId: target.id },
         })),
     );
   });

@@ -6,13 +6,14 @@ import { AuthService } from '../../core/auth/auth.service';
 import { DashboardService } from '../../core/services/dashboard.service';
 import { InboxNotification, notificationAction, notificationTarget } from '../../core/services/inbox.models';
 import { InboxService } from '../../core/services/inbox.service';
+import { TenantService } from '../../core/tenancy/tenant.service';
 import {
   TICKET_PRIORITIES,
   TICKET_PRIORITY_META,
   TICKET_TYPE_META,
   TicketPriority,
 } from '../../core/services/ticket-classification';
-import { TicketListItem } from '../../core/services/ticket.models';
+import { TicketListItem, counterpartLabels } from '../../core/services/ticket.models';
 import { TicketService } from '../../core/services/ticket.service';
 import { DONE_TICKET_STATUSES, TICKET_STATUS_META } from '../../core/services/ticket-status';
 import { timeAgo } from '../../shared/time-ago/time-ago';
@@ -57,7 +58,8 @@ export class Home {
   protected readonly priorityMeta = TICKET_PRIORITY_META;
   protected readonly timeAgo = timeAgo;
   protected readonly action = notificationAction;
-  protected readonly target = notificationTarget;
+  protected readonly tenants = inject(TenantService);
+  protected readonly target = (n: InboxNotification) => notificationTarget(n, this.tenants.slug());
 
   protected readonly user = this.auth.user;
   protected readonly firstName = computed(() => this.auth.user()?.displayName.split(/\s+/)[0] ?? '');
@@ -129,9 +131,7 @@ export class Home {
   }
 
   protected counterpart(ticket: TicketListItem): string {
-    const participants = ticket.channels.flatMap((ch) => ch.participants);
-    const others = participants.filter((p) => !p.isOwn);
-    return [...new Set((others.length ? others : participants).map((p) => p.customerName))].sort().join(', ');
+    return counterpartLabels(ticket.channels.flatMap((ch) => ch.participants)).sort().join(', ');
   }
 
   protected async markAllRead(): Promise<void> {

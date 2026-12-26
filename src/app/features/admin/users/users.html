@@ -33,7 +33,7 @@
           <th>Account type</th>
           <th>Role</th>
           <th>Status</th>
-          <th class="table__num">Customers</th>
+          <th class="table__num">Organizations</th>
           <th>Created</th>
           <th></th>
         </tr>
@@ -60,8 +60,8 @@
             <td class="text-muted" [title]="user.isDeleted ? 'Released address: ' + user.email : ''">{{ originalEmail(user) }}</td>
             <td><app-account-type-chip [type]="user.accountType" /></td>
             <td>
-              <span class="badge" [class.badge--new]="user.role === 'ADMIN'">
-                {{ user.role === 'ADMIN' ? 'Administrator' : 'User' }}
+              <span class="badge" [class.badge--new]="user.isSuperAdmin">
+                {{ user.isSuperAdmin ? 'Super admin' : 'User' }}
               </span>
             </td>
             <td>
@@ -75,7 +75,7 @@
                 </span>
               }
             </td>
-            <td class="table__num">{{ user.customerCount }}</td>
+            <td class="table__num">{{ user.tenantCount }}</td>
             <td class="text-muted">{{ user.createdAt | date: 'MMM d, y' }}</td>
             <td class="table__actions">
               @if (user.isDeleted) {

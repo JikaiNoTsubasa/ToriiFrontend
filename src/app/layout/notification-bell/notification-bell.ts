@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { InboxNotification, notificationAction, notificationTarget } from '../../core/services/inbox.models';
 import { InboxService } from '../../core/services/inbox.service';
+import { TenantService } from '../../core/tenancy/tenant.service';
 import { timeAgo } from '../../shared/time-ago/time-ago';
 
 /**
@@ -23,6 +24,7 @@ export class NotificationBell {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly inbox = inject(InboxService);
   private readonly router = inject(Router);
+  private readonly tenants = inject(TenantService);
 
   protected readonly unreadCount = this.inbox.unreadCount;
   protected readonly open = signal(false);
@@ -42,7 +44,7 @@ export class NotificationBell {
 
   protected async openNotification(notification: InboxNotification): Promise<void> {
     this.open.set(false);
-    const target = notificationTarget(notification);
+    const target = notificationTarget(notification, this.tenants.slug());
     this.router.navigate(target.commands, { queryParams: target.queryParams });
     try {
       await this.inbox.markRead(notification);

@@ -16,31 +16,24 @@
           <option [value]="category.id">{{ category.name }}</option>
         }
       </select>
+      @if (!options().categories.length) {
+        <small class="text-muted">No project category yet: create one in the project categories first.</small>
+      }
       @if (form.category().touched() && form.category().errors().length) {
         <small class="field__error">{{ form.category().errors()[0].message }}</small>
       }
     </label>
 
-    @if (project(); as p) {
-      <div class="field">
-        <span>Customer</span>
-        <p>{{ p.customer.name }} <small class="text-muted">(cannot be changed)</small></p>
-      </div>
-    } @else {
-      <label class="field">
-        <span>Customer</span>
-        <select [formField]="form.customer">
-          <option value="">Select a customer…</option>
-          @for (customer of options().customers; track customer.id) {
-            <option [value]="customer.id">{{ customer.name }}</option>
-          }
-        </select>
-        <small class="text-muted">Every member of this customer will see and manage the project.</small>
-        @if (form.customer().touched() && form.customer().errors().length) {
-          <small class="field__error">{{ form.customer().errors()[0].message }}</small>
+    <label class="field">
+      <span>Customer <small class="text-muted">(optional)</small></span>
+      <select [formField]="form.customer">
+        <option value="">No customer (internal project)</option>
+        @for (customer of options().customers; track customer.id) {
+          <option [value]="customer.id">{{ customer.name }}</option>
         }
-      </label>
-    }
+      </select>
+      <small class="text-muted">Who the project is for. Every staff member of the organization sees the project.</small>
+    </label>
   </div>
 
   <footer class="side-panel__footer">

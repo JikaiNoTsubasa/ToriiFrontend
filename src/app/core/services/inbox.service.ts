@@ -1,11 +1,12 @@
 import { HttpClient } from '@angular/common/http';
-import { DestroyRef, DOCUMENT, Injectable, effect, inject, signal } from '@angular/core';
+import { DestroyRef, DOCUMENT, Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { firstValueFrom, Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../auth/auth.service';
 import { skipErrorNotification } from '../http/problem-details';
 import { NotificationService } from '../notifications/notification.service';
+import { TenantService } from '../tenancy/tenant.service';
 import {
   InboxList,
   InboxNotification,
@@ -23,7 +24,7 @@ const MAX_TOASTS = 3;
 const TITLE_PREFIX = /^\(\d+\)\s/;
 
 /**
- * In-app notifications of the signed-in user (`/api/notifications`): polls the unread summary
+ * In-app notifications of the signed-in user in the current tenant: polls the unread summary
  * while signed in (and when the tab comes back to the foreground), shows a toast — with a
  * link to the channel — for each new reply, mirrors the unread count in the tab title, and
  * publishes the new arrivals so an open ticket can refresh itself.
@@ -34,7 +35,15 @@ export class InboxService {
   private readonly auth = inject(AuthService);
   private readonly toasts = inject(NotificationService);
   private readonly title = inject(Title);
-  private readonly baseUrl = `${environment.apiUrl}/notifications`;
+  private readonly tenants = inject(TenantService);
+
+  /**
+   * Notifications of the current tenant plus the platform ones (`/api/t/{slug}/notifications`);
+   * outside the tenant routes, the platform ones only (`/api/notifications`).
+   */
+  private get baseUrl(): string {
+    return this.tenants.slug() ? this.tenants.api('notifications') : `${environment.apiUrl}/notifications`;
+  }
 
   private readonly _unreadCount = signal(0);
   readonly unreadCount = this._unreadCount.asReadonly();
@@ -55,12 +64,14 @@ export class InboxService {
     const document = inject(DOCUMENT);
 
     effect((onCleanup) => {
+      // Restarts on sign-in / sign-out and when the tenant changes (another bell).
+      this.tenants.slug();
+      this.latestSeen = undefined;
       if (!this.auth.isAuthenticated()) {
-        this.latestSeen = undefined;
         this._unreadCount.set(0);
         return;
       }
-      this.refresh();
+      untracked(() => this.refresh());
       const timer = setInterval(() => this.refresh(), POLL_MS);
       onCleanup(() => clearInterval(timer));
     });
@@ -125,6 +136,10 @@ export class InboxService {
         this.http.get<UnreadSummary>(`${this.baseUrl}/unread`, skipErrorNotification()),
       );
       this._unreadCount.set(summary.count);
+      const slug = this.tenants.slug();
+      if (slug) {
+        this.tenants.setUnread(slug, summary.count);
+      }
 
       const previous = this.latestSeen;
       const latest = summary.latestAt ? Date.parse(summary.latestAt) : 0;
@@ -152,7 +167,7 @@ export class InboxService {
         : `${n.actor.displayName} ${notificationAction(n)} — ${notificationSubject(n)}`;
       this.toasts.info(title, n.preview || n.ticketTitle || n.taskTitle || undefined, {
         label: n.type === 'ACCOUNT_REQUESTED' ? 'Review' : 'Open',
-        ...notificationTarget(n),
+        ...notificationTarget(n, this.tenants.slug()),
       });
     }
     if (fresh.length > MAX_TOASTS) {

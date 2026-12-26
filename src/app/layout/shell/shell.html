@@ -9,6 +9,9 @@
       }
     </div>
 
+    <!-- Organization (tenant) of the menu, with the switcher when there are several -->
+    <app-tenant-switcher (selected)="switchTenant($event)" />
+
     <nav class="sidebar__nav">
       @for (item of nav(); track item.path) {
         @if (item.children; as children) {
@@ -47,7 +50,7 @@
             class="sidebar__link"
             [routerLink]="item.path"
             routerLinkActive="sidebar__link--active"
-            [routerLinkActiveOptions]="{ exact: item.path === '/' }"
+            [routerLinkActiveOptions]="{ exact: !!item.exact }"
           >
             <span class="sidebar__icon"><i [class]="item.icon"></i></span>
             <span class="sidebar__label">{{ item.label }}</span>

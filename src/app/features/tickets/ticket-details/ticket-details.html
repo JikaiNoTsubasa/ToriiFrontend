@@ -1,5 +1,5 @@
 <app-topbar [heading]="ticket.value()?.title ?? number()">
-  <a class="btn btn--ghost" routerLink="/tickets"><i class="fa fa-arrow-left"></i> Tickets</a>
+  <a class="btn btn--ghost" [routerLink]="tenants.link('tickets')"><i class="fa fa-arrow-left"></i> Tickets</a>
   @if (ticket.value()) {
     <button class="btn btn--ghost" type="button" (click)="copyNumber()"><i class="fas fa-copy"></i> Copy number</button>
     @if (canOpenChannel()) {
@@ -18,6 +18,18 @@
         <div class="detail__meta-item">
           <dt class="text-muted">Number</dt>
           <dd class="table__code">{{ t.number }}</dd>
+        </div>
+        <div class="detail__meta-item">
+          <dt class="text-muted">
+            Reference
+            <app-info-hint label="About the reference">
+              <p>Common reference shared with every organization on this ticket: use it to talk about the ticket outside Torii. Each organization has its own number.</p>
+            </app-info-hint>
+          </dt>
+          <dd class="table__code">
+            {{ t.reference }}
+            <button class="btn btn--ghost btn--sm" type="button" title="Copy the reference" (click)="copyReference()"><i class="fas fa-copy"></i></button>
+          </dd>
         </div>
         <div class="detail__meta-item">
           <dt class="text-muted">Created by</dt>
@@ -58,8 +70,8 @@
           </dd>
         </div>
         <div class="detail__meta-item">
-          <dt class="text-muted">Your customer</dt>
-          <dd>{{ ownCustomers() || '—' }}</dd>
+          <dt class="text-muted">Your side</dt>
+          <dd>{{ ownParties() || '—' }}</dd>
         </div>
         <div class="detail__meta-item">
           <dt class="text-muted">Your channels</dt>
@@ -71,7 +83,7 @@
               <dt class="text-muted">Task</dt>
               <dd>
                 @if (link.task; as task) {
-                  <a class="link" [routerLink]="['/projects', task.projectCode, 'tasks', task.code]" [attr.title]="task.projectName">
+                  <a class="link" [routerLink]="tenants.link('projects', task.projectCode, 'tasks', task.code)" [attr.title]="task.projectName">
                     <span class="table__code">{{ task.code }}</span> {{ task.title }}
                   </a>
                   <span class="badge" [class]="taskStatusMeta[task.status].badge">{{ taskStatusMeta[task.status].label }}</span>
@@ -109,7 +121,7 @@
               <span class="channel-list__head">
                 @if (ch.isInternal) {
                   <strong class="channel-list__name"><i class="fas fa-lock" aria-hidden="true"></i> Internal</strong>
-                  <span class="badge badge--internal">{{ ch.participants[0]?.customerName }}</span>
+                  <span class="badge badge--internal">{{ ch.participants[0]?.partyName }}</span>
                 } @else {
                   <strong class="channel-list__name">{{ counterpart(ch) }}</strong>
                   <span class="badge" [class]="meta[ch.status].badge">{{ meta[ch.status].label }}</span>
@@ -146,8 +158,8 @@
     <div class="panel"><p class="text-muted">Loading ticket…</p></div>
   } @else {
     <div class="panel detail__empty">
-      <p>This ticket could not be found, or none of your customers takes part in it.</p>
-      <a class="btn btn--ghost" routerLink="/tickets">Back to tickets</a>
+      <p>This ticket could not be found, or none of your teams or customers takes part in it.</p>
+      <a class="btn btn--ghost" [routerLink]="tenants.link('tickets')">Back to tickets</a>
     </div>
   }
 </div>

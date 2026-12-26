@@ -1,7 +1,16 @@
 import { Routes } from '@angular/router';
-import { adminGuard } from './core/guards/admin.guard';
 import { authGuard } from './core/guards/auth.guard';
-import { projectsGuard } from './core/guards/projects.guard';
+import {
+  featureGuard,
+  homeRedirectGuard,
+  staffGuard,
+  superAdminGuard,
+  tenantGuard,
+  tenantRoleGuard,
+} from './core/guards/tenant.guards';
+
+/** Pages that ask before dropping a started draft. */
+const confirmLeave = (page: { canLeave(): boolean }) => page.canLeave();
 
 export const routes: Routes = [
   {
@@ -15,67 +24,33 @@ export const routes: Routes = [
       import('./features/auth/register/register').then((m) => m.Register),
   },
   {
-    // Singpass returns here (redirect URI registered in the Singpass Developer Portal).
-    path: 'auth/singpass/callback',
-    loadComponent: () =>
-      import('./features/auth/singpass-callback/singpass-callback').then((m) => m.SingpassCallback),
-  },
-  {
     // Application shell: fixed menu on the left + content on the right.
     path: '',
     canActivate: [authGuard],
     loadComponent: () => import('./layout/shell/shell').then((m) => m.Shell),
     children: [
       {
+        // Lands on the last tenant used; without any tenant, the "no organization" page.
         path: '',
-        loadComponent: () => import('./features/home/home').then((m) => m.Home),
+        pathMatch: 'full',
+        canActivate: [homeRedirectGuard],
+        loadComponent: () =>
+          import('./features/no-organization/no-organization').then((m) => m.NoOrganization),
       },
       {
         path: 'profile',
         loadComponent: () => import('./features/profile/profile').then((m) => m.ProfilePage),
       },
       {
-        path: 'tickets',
-        loadComponent: () =>
-          import('./features/tickets/tickets').then((m) => m.Tickets),
-      },
-      {
-        // Dedicated writing page; asks before dropping a started draft.
-        path: 'tickets/new',
-        loadComponent: () =>
-          import('./features/tickets/ticket-create/ticket-create').then((m) => m.TicketCreate),
-        canDeactivate: [(page: { canLeave(): boolean }) => page.canLeave()],
-      },
-      {
-        // Ticket details (after `tickets/new`, which must match first); `?channel=` selects a channel.
-        path: 'tickets/:number',
-        loadComponent: () =>
-          import('./features/tickets/ticket-details/ticket-details').then((m) => m.TicketDetails),
-        canDeactivate: [(page: { canLeave(): boolean }) => page.canLeave()],
-      },
-      {
-        path: 'projects',
-        canMatch: [projectsGuard],
-        loadComponent: () => import('./features/projects/projects').then((m) => m.Projects),
-      },
-      {
-        path: 'projects/:code',
-        canMatch: [projectsGuard],
-        loadComponent: () =>
-          import('./features/projects/project-details/project-details').then((m) => m.ProjectDetails),
-      },
-      {
-        path: 'projects/:code/tasks/:taskCode',
-        canMatch: [projectsGuard],
-        loadComponent: () =>
-          import('./features/projects/tasks/task-details/task-details').then((m) => m.TaskDetails),
-      },
-      {
-        // ADMIN-only section; each child = one submenu entry (shell.ts).
-        path: 'admin',
-        canMatch: [adminGuard],
+        // Platform screens (super admins only, above the tenants); each child = one menu entry (shell.ts).
+        path: 'platform',
+        canMatch: [superAdminGuard],
         children: [
-          { path: '', pathMatch: 'full', redirectTo: 'customers' },
+          { path: '', pathMatch: 'full', redirectTo: 'tenants' },
+          {
+            path: 'tenants',
+            loadComponent: () => import('./features/platform/tenants').then((m) => m.PlatformTenants),
+          },
           {
             path: 'users',
             loadComponent: () => import('./features/admin/users/users').then((m) => m.AdminUsers),
@@ -86,32 +61,126 @@ export const routes: Routes = [
               import('./features/admin/account-requests/account-requests').then((m) => m.AdminAccountRequests),
           },
           {
-            path: 'singpass',
-            loadComponent: () => import('./features/admin/singpass/singpass').then((m) => m.AdminSingpass),
+            // Same screen as the tenant edges, in platform mode (cross-tenant edges).
+            path: 'edges',
+            loadComponent: () => import('./features/platform/platform-edges').then((m) => m.PlatformEdges),
           },
           {
-            path: 'customers',
-            loadComponent: () =>
-              import('./features/admin/customers/customers').then((m) => m.AdminCustomers),
+            path: 'audit-log',
+            loadComponent: () => import('./features/platform/audit-log').then((m) => m.PlatformAuditLog),
           },
+        ],
+      },
+      {
+        // Everything of one tenant (organization): /t/{slug}/…
+        path: 't/:tenant',
+        canActivate: [tenantGuard],
+        children: [
           {
-            path: 'customers/:id',
-            loadComponent: () =>
-              import('./features/admin/customer-details/customer-details').then(
-                (m) => m.AdminCustomerDetails,
-              ),
+            path: '',
+            loadComponent: () => import('./features/home/home').then((m) => m.Home),
           },
           {
             path: 'tickets',
+            canActivate: [featureGuard('TICKETS')],
             loadComponent: () =>
-              import('./features/admin/ticket-config/ticket-config').then((m) => m.AdminTicketConfig),
+              import('./features/tickets/tickets').then((m) => m.Tickets),
           },
           {
-            path: 'project-categories',
+            // Dedicated writing page.
+            path: 'tickets/new',
+            canActivate: [featureGuard('TICKETS')],
             loadComponent: () =>
-              import('./features/admin/project-categories/project-categories').then(
-                (m) => m.AdminProjectCategories,
-              ),
+              import('./features/tickets/ticket-create/ticket-create').then((m) => m.TicketCreate),
+            canDeactivate: [confirmLeave],
+          },
+          {
+            // Ticket details by the tenant's number (after `tickets/new`); `?channel=` selects a channel.
+            path: 'tickets/:number',
+            canActivate: [featureGuard('TICKETS')],
+            loadComponent: () =>
+              import('./features/tickets/ticket-details/ticket-details').then((m) => m.TicketDetails),
+            canDeactivate: [confirmLeave],
+          },
+          {
+            path: 'projects',
+            canActivate: [featureGuard('PROJECTS'), staffGuard],
+            loadComponent: () => import('./features/projects/projects').then((m) => m.Projects),
+          },
+          {
+            path: 'projects/:code',
+            canActivate: [featureGuard('PROJECTS'), staffGuard],
+            loadComponent: () =>
+              import('./features/projects/project-details/project-details').then((m) => m.ProjectDetails),
+          },
+          {
+            path: 'projects/:code/tasks/:taskCode',
+            canActivate: [featureGuard('PROJECTS'), staffGuard],
+            loadComponent: () =>
+              import('./features/projects/tasks/task-details/task-details').then((m) => m.TaskDetails),
+          },
+          {
+            // Settings of the organization: tenant admins (project categories: project managers too).
+            path: 'settings',
+            canActivate: [staffGuard],
+            children: [
+              { path: '', pathMatch: 'full', redirectTo: 'general' },
+              {
+                path: 'general',
+                canActivate: [tenantRoleGuard('TENANT_ADMIN')],
+                loadComponent: () => import('./features/settings/settings-general').then((m) => m.SettingsGeneral),
+              },
+              {
+                path: 'members',
+                canActivate: [tenantRoleGuard('TENANT_ADMIN')],
+                loadComponent: () => import('./features/settings/members').then((m) => m.SettingsMembers),
+              },
+              {
+                path: 'teams',
+                canActivate: [tenantRoleGuard('TENANT_ADMIN')],
+                data: { kind: 'TEAM' },
+                loadComponent: () => import('./features/settings/parties').then((m) => m.SettingsParties),
+              },
+              {
+                path: 'teams/:id',
+                canActivate: [tenantRoleGuard('TENANT_ADMIN')],
+                data: { kind: 'TEAM' },
+                loadComponent: () => import('./features/settings/party-details').then((m) => m.SettingsPartyDetails),
+              },
+              {
+                path: 'customers',
+                canActivate: [tenantRoleGuard('TENANT_ADMIN')],
+                data: { kind: 'CUSTOMER' },
+                loadComponent: () => import('./features/settings/parties').then((m) => m.SettingsParties),
+              },
+              {
+                path: 'customers/:id',
+                canActivate: [tenantRoleGuard('TENANT_ADMIN')],
+                data: { kind: 'CUSTOMER' },
+                loadComponent: () => import('./features/settings/party-details').then((m) => m.SettingsPartyDetails),
+              },
+              {
+                path: 'edges',
+                canActivate: [featureGuard('TICKETS'), tenantRoleGuard('TENANT_ADMIN')],
+                loadComponent: () => import('./features/settings/edges').then((m) => m.TicketEdges),
+              },
+              {
+                path: 'inbound-mailboxes',
+                canActivate: [featureGuard('TICKETS'), tenantRoleGuard('TENANT_ADMIN')],
+                loadComponent: () => import('./features/settings/mailboxes').then((m) => m.SettingsMailboxes),
+              },
+              {
+                path: 'inbound-mailboxes/:id',
+                canActivate: [featureGuard('TICKETS'), tenantRoleGuard('TENANT_ADMIN')],
+                loadComponent: () => import('./features/settings/mailbox-details').then((m) => m.SettingsMailboxDetails),
+              },
+              {
+                path: 'project-categories',
+                canActivate: [featureGuard('PROJECTS'), tenantRoleGuard('TENANT_ADMIN', 'PROJECT_MANAGER')],
+                loadComponent: () =>
+                  import('./features/admin/project-categories/project-categories').then((m) => m.AdminProjectCategories),
+              },
+            ],
           },
         ],
       },

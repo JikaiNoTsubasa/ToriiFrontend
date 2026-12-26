@@ -3,7 +3,6 @@ import { email, form, FormField, maxLength, minLength, required, submit, validat
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
-import { SingpassService } from '../../../core/auth/singpass.service';
 import { AppError } from '../../../core/http/problem-details';
 import { passwordStrength } from '../../../shared/forms/password-strength';
 import { RequestSent } from '../request-sent/request-sent';
@@ -58,25 +57,6 @@ export class Register {
   });
   protected readonly strength = computed(() => passwordStrength(this.model().password));
 
-  // --- Singpass (button hidden while unavailable) ---
-  private readonly singpassService = inject(SingpassService);
-  protected readonly singpass = this.singpassService.status();
-  protected readonly redirecting = signal(false);
-  protected readonly singpassError = signal<string | null>(null);
-
-  protected async withSingpass(): Promise<void> {
-    if (!this.singpass.value().enabled || this.redirecting()) {
-      return;
-    }
-    this.redirecting.set(true);
-    this.singpassError.set(null);
-    try {
-      await this.singpassService.start(); // leaves the app
-    } catch (err) {
-      this.singpassError.set((err as AppError)?.detail ?? 'Singpass is unavailable. Please try again later.');
-      this.redirecting.set(false);
-    }
-  }
 
   protected async submit(event: Event): Promise<void> {
     event.preventDefault();

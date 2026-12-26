@@ -1,6 +1,6 @@
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { TicketChannel, TicketListItem } from '../../../core/services/ticket.models';
+import { TicketChannel, TicketListItem, counterpartLabels } from '../../../core/services/ticket.models';
 import { TicketService } from '../../../core/services/ticket.service';
 import { TICKET_STATUS_META, TICKET_STATUSES, TicketStatus } from '../../../core/services/ticket-status';
 import { SidePanelRef } from '../../../shared/side-panel/side-panel.models';
@@ -39,8 +39,7 @@ export class TicketStatusPanel {
   protected readonly unchanged = computed(() => this.status() === this.channel()?.status);
 
   protected counterpart(channel: TicketChannel): string {
-    const others = channel.participants.filter((p) => !p.isOwn);
-    return (others.length ? others : channel.participants).map((p) => p.customerName).join(', ');
+    return counterpartLabels(channel.participants).join(', ');
   }
 
   protected selectChannel(value: string): void {

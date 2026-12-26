@@ -1,5 +1,5 @@
 <app-topbar [heading]="task.value()?.title ?? 'Task'">
-  <a class="btn btn--ghost" [routerLink]="['/projects', code()]"
+  <a class="btn btn--ghost" [routerLink]="tenants.link('projects', code())"
     ><i class="fa fa-arrow-left"></i> Project</a
   >
   @if (task.value()) {
@@ -18,10 +18,10 @@
 <div class="page">
   @if (task.value(); as t) {
     <nav class="task-breadcrumb text-muted" aria-label="Task path">
-      <a class="link" [routerLink]="['/projects', code()]">{{ code() }}</a>
+      <a class="link" [routerLink]="tenants.link('projects', code())">{{ code() }}</a>
       @for (ancestor of t.ancestors; track ancestor.code) {
         <i class="fas fa-chevron-right" aria-hidden="true"></i>
-        <a class="link" [routerLink]="['/projects', code(), 'tasks', ancestor.code]">{{
+        <a class="link" [routerLink]="tenants.link('projects', code(), 'tasks', ancestor.code)">{{
           ancestor.title
         }}</a>
       }
@@ -57,7 +57,7 @@
           <div class="detail__meta-item">
             <dt class="text-muted">Ticket</dt>
             <dd>
-              <a class="link" [routerLink]="['/tickets', ticket.number]">
+              <a class="link" [routerLink]="tenants.link('tickets', ticket.number)">
                 <span class="table__code">{{ ticket.number }}</span> {{ ticket.title }}
               </a>
             </dd>
@@ -143,7 +143,7 @@
               <tr>
                 <td>
                   <span class="table__code">{{ sub.code }}</span>
-                  <a class="table__link" [routerLink]="['/projects', code(), 'tasks', sub.code]">{{
+                  <a class="table__link" [routerLink]="tenants.link('projects', code(), 'tasks', sub.code)">{{
                     sub.title
                   }}</a>
                   @if (sub.childCount > 0) {
@@ -488,7 +488,7 @@
   } @else {
     <div class="panel detail__empty">
       <p>This task could not be found.</p>
-      <a class="btn btn--ghost" [routerLink]="['/projects', code()]">Back to the project</a>
+      <a class="btn btn--ghost" [routerLink]="tenants.link('projects', code())">Back to the project</a>
     </div>
   }
 </div>

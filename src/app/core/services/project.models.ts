@@ -6,38 +6,36 @@ export interface ProjectCategoryRef {
   name: string;
 }
 
-/** Mirror of `ProjectDto` (Torii.Api.Dtos): a project of one of the user's customers. */
+/** Mirror of `ProjectDto` (Torii.Api.Dtos): a project of the current tenant. */
 export interface Project {
   id: number;
-  /** Unique code, e.g. `PRJ000042`. */
+  /** Code, unique in the tenant, e.g. `PRJ000042`. */
   code: string;
   name: string;
   category: ProjectCategoryRef;
-  customer: CustomerRef;
+  /** Customer of the tenant the project is for (`null` = none). */
+  customer: CustomerRef | null;
   createdBy: UserRef;
   createdAt: string;
   updatedAt: string | null;
 }
 
-/** Mirror of `ProjectOptionsDto`: the user's customers and the categories, for the project form. */
+/** Mirror of `ProjectOptionsDto`: the tenant's customers and categories, for the project form. */
 export interface ProjectOptions {
   customers: CustomerRef[];
   categories: ProjectCategoryRef[];
 }
 
+/** Project creation (project managers); `customerId` optional (a customer of the tenant). */
 export interface CreateProjectRequest {
   name: string;
   categoryId: number;
-  customerId: number;
+  customerId: number | null;
 }
 
-/** The customer of a project cannot change. */
+/** Project update (project managers); `customerId: null` unlinks the customer. */
 export interface UpdateProjectRequest {
   name: string;
   categoryId: number;
-}
-
-/** Mirror of `ProjectAccessDto`: the Projects feature is enabled for one of the user's customers. */
-export interface ProjectAccess {
-  enabled: boolean;
+  customerId: number | null;
 }

@@ -7,7 +7,7 @@
     <i class="fas fa-rotate"></i> Refresh
   </button>
   @if (canCreate()) {
-    <a class="btn" routerLink="/tickets/new">+ New ticket</a>
+    <a class="btn" [routerLink]="tenants.link('tickets', 'new')">+ New ticket</a>
   } @else {
     <button class="btn" type="button" disabled title="None of your customers is allowed to send tickets yet.">
       + New ticket
@@ -111,9 +111,9 @@
       </thead>
       <tbody>
         @for (row of rows(); track row.number) {
-          <tr [routerLink]="['/tickets', row.number]" (contextmenu)="onContextMenu($event, row)">
+          <tr [routerLink]="tenants.link('tickets', row.number)" (contextmenu)="onContextMenu($event, row)">
             <td class="table__code">
-              <a class="table__link" [routerLink]="['/tickets', row.number]">{{ row.number }}</a>
+              <a class="table__link" [routerLink]="tenants.link('tickets', row.number)">{{ row.number }}</a>
             </td>
             <td>
               <span class="ticket-title">

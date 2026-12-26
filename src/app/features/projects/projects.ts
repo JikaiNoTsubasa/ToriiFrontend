@@ -6,6 +6,7 @@ import { PagedResult } from '../../core/http/paged-result';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { Project } from '../../core/services/project.models';
 import { ProjectListQuery, ProjectService } from '../../core/services/project.service';
+import { TenantService } from '../../core/tenancy/tenant.service';
 import {
   nextProjectSort,
   parseProjectSortParams,
@@ -76,14 +77,14 @@ export class Projects {
   private readonly radial = inject(RadialMenuService);
   private readonly panel = inject(SidePanelService);
   private readonly router = inject(Router);
+  protected readonly tenants = inject(TenantService);
 
-  /** The user's customers and the categories (form choices and filters). */
+  /** The tenant's customers and categories (form choices and filters). */
   protected readonly options = this.service.options();
-  /** A project needs one of the user's customers and a category. */
-  protected readonly canCreate = computed(() => {
-    const { customers, categories } = this.options.value();
-    return customers.length > 0 && categories.length > 0;
-  });
+  /** Creating, editing and deleting projects is for project managers (R32). */
+  protected readonly canManage = computed(() => this.tenants.hasRole('PROJECT_MANAGER'));
+  /** A project needs a category. */
+  protected readonly canCreate = computed(() => this.canManage() && this.options.value().categories.length > 0);
 
   // --- Search, filters, sort & page (server-side; kept in the URL: ?q=…&category=…&customer=…&sort=…&dir=…&page=…) ---
   // Read from the URL once; afterwards the signals are the source of truth and are written back.
@@ -221,7 +222,7 @@ export class Projects {
       .closed.then((created) => {
         if (created) {
           this.notifications.success('Project created', `${created.code} — ${created.name}`);
-          this.router.navigate(['/projects', created.code]);
+          this.router.navigate(this.tenants.link('projects', created.code));
         }
       });
   }
@@ -247,25 +248,19 @@ export class Projects {
       {
         label: 'Open',
         icon: 'fas fa-arrow-right',
-        run: () => this.router.navigate(['/projects', project.code]),
+        run: () => this.router.navigate(this.tenants.link('projects', project.code)),
       },
-      {
-        label: 'Edit',
-        icon: 'fas fa-pen',
-        run: () => this.openEdit(project),
-      },
+      ...(this.canManage()
+        ? [{ label: 'Edit', icon: 'fas fa-pen', run: () => this.openEdit(project) }]
+        : []),
       {
         label: 'Copy code',
         icon: 'fas fa-copy',
         run: () => this.clipboard.copy(project.code, { successTitle: 'Code copied', successDetail: project.code }),
       },
-      {
-        label: 'Delete',
-        icon: 'fas fa-trash',
-        color: '#b00020',
-        bg: '#b00020',
-        run: () => this.remove(project),
-      },
+      ...(this.canManage()
+        ? [{ label: 'Delete', icon: 'fas fa-trash', color: '#b00020', bg: '#b00020', run: () => this.remove(project) }]
+        : []),
     ]);
   }
 

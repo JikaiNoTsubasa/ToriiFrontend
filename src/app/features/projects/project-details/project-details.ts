@@ -1,10 +1,11 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ClipboardService } from '../../../core/clipboard/clipboard.service';
 import { NotificationService } from '../../../core/notifications/notification.service';
 import { Project } from '../../../core/services/project.models';
 import { ProjectService } from '../../../core/services/project.service';
+import { TenantService } from '../../../core/tenancy/tenant.service';
 import { Topbar } from '../../../layout/topbar/topbar';
 import { SidePanelService } from '../../../shared/side-panel/side-panel.service';
 import { ProjectFormPanel } from '../project-form-panel/project-form-panel';
@@ -22,6 +23,9 @@ export class ProjectDetails {
   private readonly notifications = inject(NotificationService);
   private readonly panel = inject(SidePanelService);
   private readonly router = inject(Router);
+  protected readonly tenants = inject(TenantService);
+  /** Editing and deleting the project is for project managers (R32). */
+  protected readonly canManage = computed(() => this.tenants.hasRole('PROJECT_MANAGER'));
 
   /** `:code` route parameter (withComponentInputBinding). */
   readonly code = input.required<string>();
@@ -69,7 +73,7 @@ export class ProjectDetails {
     this.service.delete(project.code).subscribe({
       next: () => {
         this.notifications.success('Project deleted', project.code);
-        this.router.navigate(['/projects']);
+        this.router.navigate(this.tenants.link('projects'));
       },
       // Error already notified by errorInterceptor.
       error: () => this.busy.set(false),

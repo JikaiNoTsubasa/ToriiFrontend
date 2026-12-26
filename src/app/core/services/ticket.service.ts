@@ -1,7 +1,7 @@
 import { HttpClient, httpResource, HttpResourceRef } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { environment } from '../../../environments/environment';
+import { TenantService } from '../tenancy/tenant.service';
 import {
   CreateTicketRequest,
   FileRef,
@@ -10,6 +10,7 @@ import {
   ForwardMessageRequest,
   ForwardResult,
   OpenChannelRequest,
+  TicketByReference,
   TicketDetail,
   TicketListItem,
   TicketMessage,
@@ -38,7 +39,12 @@ export interface TicketListQuery {
 @Injectable({ providedIn: 'root' })
 export class TicketService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = `${environment.apiUrl}/tickets`;
+  private readonly tenants = inject(TenantService);
+
+  /** Tickets of the current tenant (`/api/t/{slug}/tickets`): resources reload when the tenant changes. */
+  private get baseUrl(): string {
+    return this.tenants.api('tickets');
+  }
 
   /**
    * One page of the tickets visible to the signed-in user, filtered and paginated by the API,
@@ -74,14 +80,25 @@ export class TicketService {
     });
   }
 
-  /** Customers the user may send tickets from, with their allowed targets (signal resource). */
+  /** Parties of the user in the tenant that may send tickets, with their allowed targets (signal resource). */
   sendOptions(): HttpResourceRef<TicketSendOption[]> {
-    return httpResource<TicketSendOption[]>(() => `${this.baseUrl}/send-options`, { defaultValue: [] });
+    return httpResource<TicketSendOption[]>(
+      () => (this.tenants.hasFeature('TICKETS') ? `${this.baseUrl}/send-options` : undefined),
+      { defaultValue: [] },
+    );
   }
 
   /** Creates the ticket, its channel and the first message; returns the listed ticket. */
   create(request: CreateTicketRequest): Observable<TicketListItem> {
     return this.http.post<TicketListItem>(this.baseUrl, request);
+  }
+
+  /**
+   * Tenant number of the ticket with this global reference (case, dashes and the TK prefix do not
+   * matter); 404 when the ticket is not visible in the tenant.
+   */
+  findByReference(reference: string): Observable<TicketByReference> {
+    return this.http.get<TicketByReference>(`${this.baseUrl}/by-reference/${encodeURIComponent(reference.trim())}`);
   }
 
   /** Changes the type and priority of a ticket (shared by all its channels). */
@@ -111,11 +128,11 @@ export class TicketService {
   }
 
   /**
-   * Posts in the internal thread of one of the user's customers (created by its first message);
-   * only that customer's members see it.
+   * Posts in the internal thread of one of the user's parties (created by its first message);
+   * only that party's members see it.
    */
-  postInternalMessage(number: string, customerId: number, content: string): Observable<TicketMessage> {
-    return this.http.post<TicketMessage>(`${this.baseUrl}/${number}/internal/${customerId}/messages`, { content });
+  postInternalMessage(number: string, partyId: number, content: string): Observable<TicketMessage> {
+    return this.http.post<TicketMessage>(`${this.baseUrl}/${number}/internal/${partyId}/messages`, { content });
   }
 
   /** Forwards a message to another channel of the ticket (created when needed). */

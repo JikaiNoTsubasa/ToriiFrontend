@@ -4,7 +4,6 @@ import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ACCOUNT_PENDING_CODE, ACCOUNT_REJECTED_CODE } from '../../../core/auth/auth.models';
 import { AuthService } from '../../../core/auth/auth.service';
-import { SingpassService } from '../../../core/auth/singpass.service';
 import { AppError } from '../../../core/http/problem-details';
 
 interface LoginModel {
@@ -41,25 +40,6 @@ export class Login {
     required(path.password);
   });
 
-  // --- Singpass (button hidden while unavailable) ---
-  private readonly singpassService = inject(SingpassService);
-  protected readonly singpass = this.singpassService.status();
-  protected readonly redirecting = signal(false);
-  protected readonly singpassError = signal<string | null>(null);
-
-  protected async withSingpass(): Promise<void> {
-    if (!this.singpass.value().enabled || this.redirecting()) {
-      return;
-    }
-    this.redirecting.set(true);
-    this.singpassError.set(null);
-    try {
-      await this.singpassService.start(); // leaves the app
-    } catch (err) {
-      this.singpassError.set((err as AppError)?.detail ?? 'Singpass is unavailable. Please try again later.');
-      this.redirecting.set(false);
-    }
-  }
 
   protected async submit(event: Event): Promise<void> {
     event.preventDefault();

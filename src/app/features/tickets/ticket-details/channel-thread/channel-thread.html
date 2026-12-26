@@ -67,8 +67,8 @@
           <div class="message__bubble">
             <div class="message__meta">
               <strong>{{ message.isMine ? 'You' : message.author.displayName }}</strong>
-              @if (message.authorCustomerName) {
-                <span class="badge">{{ message.authorCustomerName }}</span>
+              @if (message.authorPartyName) {
+                <span class="badge">{{ message.authorPartyName }}</span>
               }
               <time class="text-muted" [attr.datetime]="message.createdAt">
                 {{ message.createdAt | date: 'MMM d, y, HH:mm' }}
@@ -92,8 +92,8 @@
                 <div class="message__forward-label"><i class="fas fa-share"></i> Forwarded message</div>
                 <div class="message__meta">
                   <strong>{{ original.author.displayName }}</strong>
-                  @if (original.authorCustomerName) {
-                    <span class="badge">{{ original.authorCustomerName }}</span>
+                  @if (original.authorPartyName) {
+                    <span class="badge">{{ original.authorPartyName }}</span>
                   }
                   <span class="text-muted">{{ original.createdAt | date: 'MMM d, y, HH:mm' }}</span>
                 </div>

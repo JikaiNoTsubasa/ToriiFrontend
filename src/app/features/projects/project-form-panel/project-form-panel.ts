@@ -13,8 +13,9 @@ interface ProjectForm {
 }
 
 /**
- * Side panel form creating a project for one of the user's customers, or updating one when
- * `project` is given (its customer cannot change). Closes the panel with the saved {@link Project}.
+ * Side panel form creating a project of the tenant (project managers), or updating one when
+ * `project` is given; the customer is optional and can be changed. Closes the panel with the
+ * saved {@link Project}.
  */
 @Component({
   selector: 'app-project-form-panel',
@@ -25,7 +26,7 @@ export class ProjectFormPanel {
   private readonly service = inject(ProjectService);
   protected readonly ref = inject<SidePanelRef<Project>>(SidePanelRef);
 
-  /** The user's customers and the categories. */
+  /** The tenant's customers and categories. */
   readonly options = input.required<ProjectOptions>();
   /** Project to edit; `null` creates a new one. */
   readonly project = input<Project | null>(null);
@@ -33,25 +34,19 @@ export class ProjectFormPanel {
   protected readonly isEdit = computed(() => this.project() !== null);
   protected readonly saving = signal(false);
 
-  /** Form model, reset whenever the edited project changes; a single customer is preselected. */
+  /** Form model, reset whenever the edited project changes ('' = no customer). */
   private readonly model = linkedSignal<ProjectForm>(() => {
     const project = this.project();
-    const customers = this.options().customers;
     return {
       name: project?.name ?? '',
       category: project ? String(project.category.id) : '',
-      customer: project
-        ? String(project.customer.id)
-        : customers.length === 1
-          ? String(customers[0].id)
-          : '',
+      customer: project?.customer ? String(project.customer.id) : '',
     };
   });
   protected readonly form = form(this.model, (path) => {
     required(path.name, { message: 'Name is required.' });
     maxLength(path.name, 200, { message: '200 characters maximum.' });
     required(path.category, { message: 'Select a category.' });
-    required(path.customer, { message: 'Select a customer.' });
   });
 
   protected async save(event: Event): Promise<void> {
@@ -62,13 +57,14 @@ export class ProjectFormPanel {
     await submit(this.form, async () => {
       const { name, category, customer } = this.model();
       const categoryId = Number(category);
+      const customerId = customer ? Number(customer) : null;
       const project = this.project();
       this.saving.set(true);
       try {
         const saved = await firstValueFrom(
           project
-            ? this.service.update(project.code, { name, categoryId })
-            : this.service.create({ name, categoryId, customerId: Number(customer) }),
+            ? this.service.update(project.code, { name, categoryId, customerId })
+            : this.service.create({ name, categoryId, customerId }),
         );
         this.ref.close(saved);
       } catch {
